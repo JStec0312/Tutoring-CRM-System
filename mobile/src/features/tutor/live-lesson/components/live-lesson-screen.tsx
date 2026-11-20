@@ -10,10 +10,13 @@ import { useWorkspaceMutation } from '@/shared/models/use-workspace-mutation';
 import { getNextLessons } from '../api/get-next-lessons';
 import { startLesson } from '../api/start-lesson';
 import { notifyLessonStatusChanged } from '@/shared/lessons/models/lesson-status-events';
+import { useActiveLesson } from '@/shared/lessons/models/use-active-lesson';
+import { ActiveLessonRoom } from './active-lesson-room';
 
 export function TutorLiveLessonScreen() {
   const router = useRouter();
   const api = useApi();
+  const active = useActiveLesson(true);
   const query = useTutorQuery(getNextLessons);
   const start = useWorkspaceMutation();
 
@@ -25,7 +28,9 @@ export function TutorLiveLessonScreen() {
     });
   }
 
-  return <TutorPage title="Live lesson" subtitle="Your next lessons">
+  if (active) return <ActiveLessonRoom />;
+
+  return <TutorPage title="Active lesson" subtitle="Your next lessons">
     <QueryFeedback {...query} />
     {!!start.error && <Text accessibilityRole="alert" style={ui.error}>{start.error}</Text>}
     {query.data?.length === 0 && <Text style={ui.body}>No upcoming lessons.</Text>}

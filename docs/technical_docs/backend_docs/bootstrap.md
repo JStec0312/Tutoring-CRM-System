@@ -5,13 +5,12 @@
 
 The bootstrap creates a deterministic set of development data. Entity IDs are hardcoded so the same IDs can be reused in API clients and manual database queries.
 
-The `PasswordHash` value is the literal test placeholder `Password123`, not a BCrypt hash. Password login for these accounts will not work unless a valid hash is supplied separately.
 
 ## Test Accounts
 
-| Type | ID | Email |
-|---|---|---|
-| Tutor account | `00000000-0000-0000-0000-000000000001` | `stecu03@gmail.com` |
+| Type | ID | Email | Password |
+|---|---|---|---|
+| Tutor account | `00000000-0000-0000-0000-000000000001` | `stecu03@gmail.com` | `Password123!` |
 | Student Anna account | `00000000-0000-0000-0000-000000000002` | `student1.dev@test.pl` |
 | Student Piotr account | `00000000-0000-0000-0000-000000000003` | `student2.dev@test.pl` |
 

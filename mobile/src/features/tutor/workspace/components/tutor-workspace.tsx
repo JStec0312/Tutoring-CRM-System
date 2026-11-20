@@ -11,15 +11,15 @@ const destinations: Record<string, Href> = {
   Home: '/tutor',
   Calendar: '/tutor/calendar',
   'My lessons': '/tutor/lessons',
-  'Live lesson': '/tutor/live-lesson',
   Students: '/tutor/students',
   Payments: '/tutor/payments',
   Statistics: '/tutor/statistics',
   Notifications: '/tutor/notifications',
   'Profile & security': '/tutor/profile',
+  'Active lesson': '/tutor/live-lesson',
 };
 const sections = Object.keys(destinations);
-const compactSections = ['Home', 'Calendar', 'My lessons', 'Students', 'More'];
+const compactSections = ['Home', 'Calendar', 'My lessons', 'Students', 'More', 'Active lesson'];
 
 export function TutorWorkspace({ children }: PropsWithChildren) {
   const { signOut } = useAuth();
@@ -35,9 +35,7 @@ export function TutorWorkspace({ children }: PropsWithChildren) {
   if (pathname.startsWith('/tutor/materials')) current = 'My lessons';
   if (pathname === '/tutor/schedule') current = 'Calendar';
   const lessonActive = useActiveLesson(true);
-  let alertSections: string[] = [];
-  if (lessonActive && compact) alertSections = ['More'];
-  if (lessonActive && !compact) alertSections = ['Live lesson'];
+  const alertSections = lessonActive ? ['Active lesson'] : [];
   const nav = <DashboardSidebar compact={compact} sections={compact ? compactSections : sections} alertSections={alertSections}
     current={compact && (pathname === '/tutor/more' || !compactSections.includes(current)) ? 'More' : current}
     onSelect={section => router.navigate(section === 'More' ? '/tutor/more' : destinations[section])} />;

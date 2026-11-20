@@ -4,7 +4,6 @@ import { useAuth } from '@/shared/session/AuthProvider';
 import { TutorPage } from './tutor-workspace';
 
 const links: { label: string; to: Href }[] = [
-  { label: 'Live lesson', to: '/tutor/live-lesson' },
   { label: 'Payments', to: '/tutor/payments' },
   { label: 'Statistics', to: '/tutor/statistics' },
   { label: 'Notifications', to: '/tutor/notifications' },

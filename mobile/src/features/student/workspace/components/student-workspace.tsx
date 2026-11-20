@@ -11,11 +11,11 @@ const destinations = [
   { label: 'Overview', href: '/student' },
   { label: 'Calendar', href: '/student/calendar' },
   { label: 'My lessons', href: '/student/lessons' },
-  { label: 'Live lesson', href: '/student/live-lesson' },
   { label: 'My tutors', href: '/student/tutors' },
   { label: 'Settlements', href: '/student/payments' },
   { label: 'Notifications', href: '/student/notifications' },
   { label: 'Profile', href: '/student/profile' },
+  { label: 'Active lesson', href: '/student/live-lesson' },
 ] as const;
 
 export function StudentWorkspace({ children }: PropsWithChildren) {
@@ -36,7 +36,7 @@ export function StudentWorkspace({ children }: PropsWithChildren) {
     {destinations.map(destination => {
       let currentPage: 'page' | undefined;
       if (current === destination.href) currentPage = 'page';
-      const alert = lessonActive && destination.label === 'Live lesson';
+      const alert = lessonActive && destination.label === 'Active lesson';
       return <Link key={destination.href} href={destination.href} aria-current={currentPage}
         style={[styles.link, current === destination.href && styles.active, alert && styles.alert]}>{destination.label}</Link>;
     })}
