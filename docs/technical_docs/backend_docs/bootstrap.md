@@ -1,20 +1,19 @@
 # Development Data Bootstrap
 
-The application includes a development data bootstrapper that can be triggered with:
 
-```http
-POST /api/dev/bootstrap
-```
+**This permanently deletes every row in every table of `TutoringDb`.** It keeps the schema, so no migration or security re-initialization is needed afterward; run the seed script again if needed. SQL Server refuses `TRUNCATE TABLE` on a table referenced by a foreign key, so the script temporarily disables all foreign key constraints, deletes every row, and then re-enables and revalidates the constraints.
 
-The bootstrap creates a deterministic set of development data. Entity IDs are hardcoded so the same IDs can be reused in Scalar, Postman, scripts, and manual database queries.
+The bootstrap creates a deterministic set of development data. Entity IDs are hardcoded so the same IDs can be reused in API clients and manual database queries.
+
+The `PasswordHash` value is the literal test placeholder `Password123`, not a BCrypt hash. Password login for these accounts will not work unless a valid hash is supplied separately.
 
 ## Test Accounts
 
-| Type | ID | Email | Password |
-|---|---|---|---|
-| Tutor account | `00000000-0000-0000-0000-000000000001` | `tutor.dev@test.pl` | `Password123!` |
-| Student Anna account | `00000000-0000-0000-0000-000000000002` | `student1.dev@test.pl` | `Password123!` |
-| Student Piotr account | `00000000-0000-0000-0000-000000000003` | `student2.dev@test.pl` | `Password123!` |
+| Type | ID | Email |
+|---|---|---|
+| Tutor account | `00000000-0000-0000-0000-000000000001` | `stecu03@gmail.com` |
+| Student Anna account | `00000000-0000-0000-0000-000000000002` | `student1.dev@test.pl` |
+| Student Piotr account | `00000000-0000-0000-0000-000000000003` | `student2.dev@test.pl` |
 
 ## Domain Data
 
