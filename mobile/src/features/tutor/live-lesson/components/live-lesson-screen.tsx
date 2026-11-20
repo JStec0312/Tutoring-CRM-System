@@ -9,6 +9,7 @@ import { useApi } from '@/shared/api/api-context';
 import { useWorkspaceMutation } from '@/shared/models/use-workspace-mutation';
 import { getNextLessons } from '../api/get-next-lessons';
 import { startLesson } from '../api/start-lesson';
+import { notifyLessonStatusChanged } from '@/shared/lessons/models/lesson-status-events';
 
 export function TutorLiveLessonScreen() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export function TutorLiveLessonScreen() {
   function handleStart(lessonId: string) {
     void start.run(async () => {
       await startLesson(api, lessonId);
+      notifyLessonStatusChanged();
       router.push(lessonRoute({ lessonId }));
     });
   }

@@ -5,6 +5,7 @@ import { useApi } from '@/shared/api/api-context';
 import type { ApiClient } from '@/shared/api/api-client';
 import { WorkspaceButton, WorkspaceCard, WorkspaceField, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
 import { getLesson, updateLesson } from '../api/lesson';
+import { notifyLessonStatusChanged } from '@/shared/lessons/models/lesson-status-events';
 import { lessonSummary, lessonTime, shortDate } from '../../workspace/models/workspace-format';
 import { MaterialList } from '../../materials/components/materials-screen';
 import { getLessonCharges, lessonChargeStatus } from '../../payments/api/lesson-charges';
@@ -36,6 +37,7 @@ export function LessonScreen() {
     setError('');
     try {
       await updateLesson(api, lessonId, property, body);
+      if (property === 'status') notifyLessonStatusChanged();
       setEditingNote(false);
       query.reload();
     } catch (error) {

@@ -16,11 +16,12 @@ export function DashboardHeader({ email, onSignOut, compact, onNotifications }: 
   );
 }
 
-export function DashboardSidebar({ compact, sections, current, onSelect }: {
+export function DashboardSidebar({ compact, sections, current, onSelect, alertSections = [] }: {
   compact: boolean;
   sections: readonly string[];
   current: string;
   onSelect?: (section: string) => void;
+  alertSections?: readonly string[];
 }) {
   if (compact && !onSelect) return null;
   return (
@@ -28,10 +29,13 @@ export function DashboardSidebar({ compact, sections, current, onSelect }: {
       contentContainerStyle={compact ? styles.bottomContent : styles.sidebarContent}>
       {sections.map(section => {
         const selected = section === current;
-        const label = <Text style={[styles.section, selected && styles.current]}>{section}</Text>;
+        const alert = alertSections.includes(section);
+        const label = <Text style={[styles.section, selected && styles.current, alert && styles.alertText]}>{section}</Text>;
         return onSelect
           ? <Pressable key={section} accessibilityRole="link" accessibilityState={{ selected }}
-              onPress={() => onSelect(section)} style={[styles.navItem, selected && styles.active]}>{label}</Pressable>
+              accessibilityHint={alert ? 'A lesson is in progress' : undefined}
+              onPress={() => onSelect(section)}
+              style={[styles.navItem, selected && styles.active, alert && styles.alert]}>{label}</Pressable>
           : <View key={section} style={styles.navItem}>{label}</View>;
       })}
     </ScrollView>
@@ -53,4 +57,6 @@ const styles = StyleSheet.create({
   active: { backgroundColor: '#e0e0e0' },
   section: { color: '#292929', fontSize: 15 },
   current: { fontWeight: '600' },
+  alert: { backgroundColor: '#c62828' },
+  alertText: { color: '#fff', fontWeight: '600' },
 });

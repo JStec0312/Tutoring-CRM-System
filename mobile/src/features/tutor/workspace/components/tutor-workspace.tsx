@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DashboardHeader, DashboardSidebar } from '@/shared/components/ui/dashboard-navigation';
 import { WorkspaceButton, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
+import { useActiveLesson } from '@/shared/lessons/models/use-active-lesson';
 import { useAuth } from '@/shared/session/AuthProvider';
 
 const destinations: Record<string, Href> = {
@@ -33,7 +34,11 @@ export function TutorWorkspace({ children }: PropsWithChildren) {
   if (pathname.startsWith('/tutor/agreements')) current = 'Students';
   if (pathname.startsWith('/tutor/materials')) current = 'My lessons';
   if (pathname === '/tutor/schedule') current = 'Calendar';
-  const nav = <DashboardSidebar compact={compact} sections={compact ? compactSections : sections}
+  const lessonActive = useActiveLesson(true);
+  let alertSections: string[] = [];
+  if (lessonActive && compact) alertSections = ['More'];
+  if (lessonActive && !compact) alertSections = ['Live lesson'];
+  const nav = <DashboardSidebar compact={compact} sections={compact ? compactSections : sections} alertSections={alertSections}
     current={compact && (pathname === '/tutor/more' || !compactSections.includes(current)) ? 'More' : current}
     onSelect={section => router.navigate(section === 'More' ? '/tutor/more' : destinations[section])} />;
 
