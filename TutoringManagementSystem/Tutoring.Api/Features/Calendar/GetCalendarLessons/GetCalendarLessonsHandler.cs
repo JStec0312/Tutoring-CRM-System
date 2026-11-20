@@ -35,7 +35,8 @@ public sealed class GetCalendarLessonsHandler(
         {
             var now = timeProvider.GetUtcNow();
             source = source.Where(lesson =>
-                lesson.Status == LessonStatus.Scheduled && lesson.TimeSlot.EndsAtUtc <= now);
+                (lesson.Status == LessonStatus.Scheduled || lesson.Status == LessonStatus.InProgress) &&
+                lesson.TimeSlot.EndsAtUtc <= now);
         }
 
         if (request.AgreementId is { } agreementId)

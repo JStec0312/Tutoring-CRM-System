@@ -55,6 +55,10 @@ public sealed class SetLessonStatusHandler(
 
         switch (request.Status)
         {
+            case LessonStatus.InProgress:
+                lesson.Start(nowUtc);
+                break;
+
             case LessonStatus.Completed:
                 lesson.Complete(nowUtc);
 
@@ -95,7 +99,7 @@ public sealed class SetLessonStatusHandler(
 
             default:
                 throw new ArgumentException(
-                    "Lesson status can only be set to Completed or Missed.",
+                    "Lesson status can only be set to InProgress, Completed or Missed.",
                     nameof(request.Status));
         }
 

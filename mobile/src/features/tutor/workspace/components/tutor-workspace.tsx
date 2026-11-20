@@ -10,6 +10,7 @@ const destinations: Record<string, Href> = {
   Home: '/tutor',
   Calendar: '/tutor/calendar',
   'My lessons': '/tutor/lessons',
+  'Live lesson': '/tutor/live-lesson',
   Students: '/tutor/students',
   Payments: '/tutor/payments',
   Statistics: '/tutor/statistics',

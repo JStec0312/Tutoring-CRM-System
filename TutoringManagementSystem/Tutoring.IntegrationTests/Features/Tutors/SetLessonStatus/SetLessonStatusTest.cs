@@ -227,6 +227,70 @@ public sealed class SetLessonStatusTests(
             await GetLessonStatusAsync(lessonId));
     }
 
+    [Fact]
+    public async Task SetLessonStatus_ToInProgress_ShouldStartScheduledLesson()
+    {
+        var (tutor, agreementId) = await CreateTutorAndAgreementAsync();
+        var lessonId = await CreateLessonAsync(
+            agreementId, FutureStartsAtUtc, FutureStartsAtUtc.AddHours(1));
+
+        var response = await SetLessonStatusAsync(
+            tutor.AccessToken, lessonId, LessonStatus.InProgress);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(LessonStatus.InProgress, await GetLessonStatusAsync(lessonId));
+    }
+
+    [Fact]
+    public async Task SetLessonStatus_ToInProgress_AfterLessonEnds_ShouldReturnBusinessRuleProblem()
+    {
+        var (tutor, agreementId) = await CreateTutorAndAgreementAsync();
+        var lessonId = await CreateLessonAsync(
+            agreementId, PastStartsAtUtc, PastStartsAtUtc.AddHours(1));
+
+        var response = await SetLessonStatusAsync(
+            tutor.AccessToken, lessonId, LessonStatus.InProgress);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        await AssertProblemCodeAsync(response, "Lessons.CannotBeStartedAfterEnd");
+        Assert.Equal(LessonStatus.Scheduled, await GetLessonStatusAsync(lessonId));
+    }
+
+    [Theory]
+    [InlineData(LessonStatus.InProgress)]
+    [InlineData(LessonStatus.Completed)]
+    [InlineData(LessonStatus.Cancelled)]
+    public async Task SetLessonStatus_ToInProgress_WhenLessonIsNotScheduled_ShouldReturnBusinessRuleProblem(
+        LessonStatus currentStatus)
+    {
+        var (tutor, agreementId) = await CreateTutorAndAgreementAsync();
+        var lessonId = await CreateLessonAsync(
+            agreementId, FutureStartsAtUtc, FutureStartsAtUtc.AddHours(1));
+        await SetLessonStatusInDatabaseAsync(lessonId, currentStatus);
+
+        var response = await SetLessonStatusAsync(
+            tutor.AccessToken, lessonId, LessonStatus.InProgress);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        await AssertProblemCodeAsync(response, "Lessons.CannotBeStarted");
+        Assert.Equal(currentStatus, await GetLessonStatusAsync(lessonId));
+    }
+
+    [Fact]
+    public async Task SetLessonStatus_ToCompleted_WhenLessonIsInProgress_ShouldCompleteBeforeScheduledEnd()
+    {
+        var (tutor, agreementId) = await CreateTutorAndAgreementAsync();
+        var lessonId = await CreateLessonAsync(
+            agreementId, FutureStartsAtUtc, FutureStartsAtUtc.AddHours(1));
+        await SetLessonStatusInDatabaseAsync(lessonId, LessonStatus.InProgress);
+
+        var response = await SetLessonStatusAsync(
+            tutor.AccessToken, lessonId, LessonStatus.Completed);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(LessonStatus.Completed, await GetLessonStatusAsync(lessonId));
+    }
+
     [Theory]
     [InlineData(
         LessonStatus.Completed,

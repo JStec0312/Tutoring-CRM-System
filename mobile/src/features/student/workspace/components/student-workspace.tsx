@@ -10,6 +10,7 @@ const destinations = [
   { label: 'Overview', href: '/student' },
   { label: 'Calendar', href: '/student/calendar' },
   { label: 'My lessons', href: '/student/lessons' },
+  { label: 'Live lesson', href: '/student/live-lesson' },
   { label: 'My tutors', href: '/student/tutors' },
   { label: 'Settlements', href: '/student/payments' },
   { label: 'Notifications', href: '/student/notifications' },

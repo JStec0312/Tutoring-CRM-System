@@ -71,6 +71,24 @@ public sealed class DevelopmentDataBootstrapper(
         public static readonly LessonId UpcomingPhysicsLesson =
             new(Guid.Parse("00000000-0000-0000-0000-000000000405"));
 
+        public static readonly TutoringAgreementId EnglishAgreement =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000304"));
+
+        public static readonly LessonId OlderCompletedMathematicsLesson =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000406"));
+
+        public static readonly LessonId UnpaidCompletedMathematicsLesson =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000407"));
+
+        public static readonly LessonId CompletedPhysicsLesson =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000408"));
+
+        public static readonly LessonId CancelledByTutorLesson =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000409"));
+
+        public static readonly LessonId UpcomingEnglishLesson =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000410"));
+
         // Billing
         public static readonly BillingAccountId BillingAccount =
             new(Guid.Parse("00000000-0000-0000-0000-000000000501"));
@@ -78,6 +96,21 @@ public sealed class DevelopmentDataBootstrapper(
         public static readonly LessonChargeId LessonCharge =
             new(Guid.Parse("00000000-0000-0000-0000-000000000502"));
 
+        public static readonly LessonChargeId OlderPaidCharge =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000503"));
+
+        public static readonly LessonChargeId UnpaidCharge =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000504"));
+
+        public static readonly BillingAccountId PhysicsBillingAccount =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000505"));
+
+        public static readonly LessonChargeId PhysicsUnpaidCharge =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000506"));
+
+        // Lesson notes
+        public static readonly LessonNoteId CompletedLessonNote =
+            new(Guid.Parse("00000000-0000-0000-0000-000000000701"));
     }
 
     public async Task BootstrapAsync(CancellationToken cancellationToken)
@@ -198,6 +231,18 @@ public sealed class DevelopmentDataBootstrapper(
 
         programmingAgreement.Deactivate();
 
+        var englishAgreement = new TutoringAgreement(
+            tutor.Id,
+            anna.Id,
+            new Subject("English"),
+            new HourlyRate(new Money(80m, pln)),
+            new AgreementTitle("English - Anna"),
+            createdAtUtc);
+
+        SetId(
+            englishAgreement,
+            Ids.EnglishAgreement);
+
         // Lessons
 
         var completedLesson = CreateLesson(
@@ -245,7 +290,66 @@ public sealed class DevelopmentDataBootstrapper(
             TimeSpan.FromMinutes(90),
             createdAtUtc);
 
-        // Billing
+        var olderCompletedLesson = CreateLesson(
+            Ids.OlderCompletedMathematicsLesson,
+            mathematicsAgreement.Id,
+            nowUtc.AddDays(-14),
+            TimeSpan.FromHours(1),
+            createdAtUtc);
+
+        olderCompletedLesson.Complete(nowUtc);
+
+        var unpaidCompletedLesson = CreateLesson(
+            Ids.UnpaidCompletedMathematicsLesson,
+            mathematicsAgreement.Id,
+            nowUtc.AddDays(-1),
+            TimeSpan.FromMinutes(45),
+            createdAtUtc);
+
+        unpaidCompletedLesson.Complete(nowUtc);
+
+        var completedPhysicsLesson = CreateLesson(
+            Ids.CompletedPhysicsLesson,
+            physicsAgreement.Id,
+            nowUtc.AddDays(-5),
+            TimeSpan.FromMinutes(90),
+            createdAtUtc);
+
+        completedPhysicsLesson.Complete(nowUtc);
+
+        var cancelledByTutorLesson = CreateLesson(
+            Ids.CancelledByTutorLesson,
+            physicsAgreement.Id,
+            nowUtc.AddDays(-9),
+            TimeSpan.FromHours(1),
+            createdAtUtc);
+
+        cancelledByTutorLesson.Cancel(
+            LessonCancellationParty.Tutor,
+            new CancellationReason("Tutor was unavailable"),
+            tutorAccount.Id,
+            nowUtc.AddDays(-10));
+
+        var upcomingEnglishLesson = CreateLesson(
+            Ids.UpcomingEnglishLesson,
+            englishAgreement.Id,
+            nowUtc.AddDays(5),
+            TimeSpan.FromHours(1),
+            createdAtUtc);
+
+        upcomingEnglishLesson.SetPlannedTopic("Past simple vs present perfect");
+
+        // Lesson notes
+
+        var completedLessonNote = new LessonNote(
+            completedLesson.Id,
+            "Quadratic equations",
+            "Discriminant, Vieta's formulas",
+            "Anna solves standard exercises without help");
+
+        SetId(completedLessonNote, Ids.CompletedLessonNote);
+
+        // Billing - Mathematics: one payment covering two charges, one unpaid charge
 
         var billingAccount = new BillingAccount(
             mathematicsAgreement.Id,
@@ -263,7 +367,45 @@ public sealed class DevelopmentDataBootstrapper(
 
         SetId(charge, Ids.LessonCharge);
 
-       
+        var olderCharge = billingAccount.AddLessonCharge(
+            olderCompletedLesson.Id,
+            mathematicsAgreement.HourlyRate!
+                .CalculateCost(olderCompletedLesson.TimeSlot.Duration),
+            olderCompletedLesson.TimeSlot.EndsAtUtc);
+
+        SetId(olderCharge, Ids.OlderPaidCharge);
+
+        var unpaidCharge = billingAccount.AddLessonCharge(
+            unpaidCompletedLesson.Id,
+            mathematicsAgreement.HourlyRate!
+                .CalculateCost(unpaidCompletedLesson.TimeSlot.Duration),
+            unpaidCompletedLesson.TimeSlot.EndsAtUtc);
+
+        SetId(unpaidCharge, Ids.UnpaidCharge);
+
+        billingAccount.MarkChargesAsPaid(
+            [charge.Id, olderCharge.Id],
+            nowUtc.AddDays(-6),
+            new PaymentReference("DEV-TRANSFER-001"));
+
+        // Billing - Physics: single unpaid charge
+
+        var physicsBillingAccount = new BillingAccount(
+            physicsAgreement.Id,
+            createdAtUtc);
+
+        SetId(
+            physicsBillingAccount,
+            Ids.PhysicsBillingAccount);
+
+        var physicsCharge = physicsBillingAccount.AddLessonCharge(
+            completedPhysicsLesson.Id,
+            physicsAgreement.HourlyRate!
+                .CalculateCost(completedPhysicsLesson.TimeSlot.Duration),
+            completedPhysicsLesson.TimeSlot.EndsAtUtc);
+
+        SetId(physicsCharge, Ids.PhysicsUnpaidCharge);
+
         dbContext.UserAccounts.AddRange(
             tutorAccount,
             annaAccount,
@@ -279,16 +421,26 @@ public sealed class DevelopmentDataBootstrapper(
         dbContext.TutoringAgreements.AddRange(
             mathematicsAgreement,
             physicsAgreement,
-            programmingAgreement);
+            programmingAgreement,
+            englishAgreement);
 
         dbContext.Lessons.AddRange(
             completedLesson,
             missedLesson,
             cancelledLesson,
             upcomingMathematicsLesson,
-            upcomingPhysicsLesson);
+            upcomingPhysicsLesson,
+            olderCompletedLesson,
+            unpaidCompletedLesson,
+            completedPhysicsLesson,
+            cancelledByTutorLesson,
+            upcomingEnglishLesson);
 
-        dbContext.BillingAccounts.Add(billingAccount);
+        dbContext.LessonNotes.Add(completedLessonNote);
+
+        dbContext.BillingAccounts.AddRange(
+            billingAccount,
+            physicsBillingAccount);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

@@ -82,9 +82,28 @@ public sealed class Lesson
         CancelledByUserAccountId = cancelledByUserAccountId;
     }
 
+    public void Start(DateTimeOffset nowUtc)
+    {
+        if (Status != LessonStatus.Scheduled)
+        {
+            throw new CanNotStartLessonException(Status);
+        }
+
+        if (nowUtc >= TimeSlot.EndsAtUtc)
+        {
+            throw new CanNotStartLessonAfterEndException();
+        }
+
+        Status = LessonStatus.InProgress;
+    }
+
     public void Complete(DateTimeOffset nowUtc)
     {
-        EnsureCanBeFinalized(nowUtc);
+        // A tutor can end a lesson that is in progress at any time.
+        if (Status != LessonStatus.InProgress)
+        {
+            EnsureCanBeFinalized(nowUtc);
+        }
 
         Status = LessonStatus.Completed;
     }

@@ -31,11 +31,15 @@ public sealed class GetMyLessonsHandler(TutoringDbContext db, TimeProvider clock
         var now = clock.GetUtcNow();
         if (request.View == "upcoming")
         {
-            lessons = lessons.Where(lesson => lesson.Status == LessonStatus.Scheduled && lesson.TimeSlot.EndsAtUtc > now);
+            lessons = lessons.Where(lesson =>
+                (lesson.Status == LessonStatus.Scheduled || lesson.Status == LessonStatus.InProgress) &&
+                lesson.TimeSlot.EndsAtUtc > now);
         }
         else if (request.View == "past")
         {
-            lessons = lessons.Where(lesson => lesson.TimeSlot.EndsAtUtc <= now || lesson.Status != LessonStatus.Scheduled);
+            lessons = lessons.Where(lesson =>
+                lesson.TimeSlot.EndsAtUtc <= now ||
+                (lesson.Status != LessonStatus.Scheduled && lesson.Status != LessonStatus.InProgress));
         }
 
         var total = await lessons.CountAsync(cancellationToken);
