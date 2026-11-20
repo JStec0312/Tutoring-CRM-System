@@ -1,8 +1,6 @@
-import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { WorkspaceButton, WorkspaceCard, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
 import { QueryFeedback, TutorPage } from '../../workspace/components/tutor-workspace';
-import { lessonRoute } from '../../workspace/models/tutor-routes';
 import { useTutorQuery } from '../../workspace/models/use-tutor-query';
 import { lessonTime, shortDate } from '../../workspace/models/workspace-format';
 import { useApi } from '@/shared/api/api-context';
@@ -14,7 +12,6 @@ import { useActiveLesson } from '@/shared/lessons/models/use-active-lesson';
 import { ActiveLessonRoom } from './active-lesson-room';
 
 export function TutorLiveLessonScreen() {
-  const router = useRouter();
   const api = useApi();
   const active = useActiveLesson(true);
   const query = useTutorQuery(getNextLessons);
@@ -24,7 +21,6 @@ export function TutorLiveLessonScreen() {
     void start.run(async () => {
       await startLesson(api, lessonId);
       notifyLessonStatusChanged();
-      router.push(lessonRoute({ lessonId }));
     });
   }
 
