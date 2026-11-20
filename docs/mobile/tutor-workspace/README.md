@@ -18,6 +18,7 @@ The workspace implements the revised Tutor flows on web and mobile. It uses the 
 | --- | --- |
 | `/tutor/students/[studentId]` | Links to agreements, student statistics and the form for adding an agreement to this student. |
 | `/tutor/schedule`, `/tutor/lessons/[lessonId]/edit` | Uses the local date, start time, duration and optional planned topic to schedule or reschedule a lesson. The form previews the estimated cost and keeps the values when a save fails. |
+| `/tutor/lessons` | Lists lessons and their payment statuses. **Mark as paid** records unpaid charges and refreshes the status while keeping the list visible. If the refresh fails, retry before recording another payment. |
 | `/tutor/lessons/[lessonId]`, `/tutor/lessons/[lessonId]/cancel` | Shows lesson details, notes and attached materials, and supports rescheduling, cancellation with a reason, and marking ended lessons completed or missed. Completed lessons show **Paid**, **Unpaid**, or **No charge** from the lesson's billing data. |
 | `/tutor/payments` | Filters charges by payment status, currency, agreement or lesson. The tutor can record one or several charges using the current time, or correct a paid charge with **Mark as unpaid**. The same page refreshes the totals and list after each action. |
 | `/tutor/materials`, `/tutor/materials/upload`, `/tutor/materials/[materialId]/attach`, `/tutor/materials/[materialId]/delete` | Lists, downloads, uploads, attaches and removes materials within a selected agreement. Upload accepts PDF, JPG and PNG files up to 20 MB. |

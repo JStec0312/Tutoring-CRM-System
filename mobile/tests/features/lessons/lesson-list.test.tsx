@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { useEffect, useState } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ApiClient } from '@/shared/api/api-client';
 import { ApiProvider } from '@/shared/api/api-context';
 import { ApiError } from '@/shared/api/api-error';
-import type { LessonListItem } from '@/shared/lessons/api/get-lesson-page';
+import type { LessonListItem, LessonPage } from '@/shared/lessons/api/get-lesson-page';
 
 const navigation = vi.hoisted(() => ({ push: vi.fn(), setParams: vi.fn(), initial: {} as Record<string, string> }));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -95,6 +95,55 @@ it('records only unpaid charge IDs for the tutor and reloads the payment status'
   }));
   await screen.findByText('90 PLN · Paid');
   expect(screen.queryByRole('button', { name: 'Mark Physics as paid' })).toBeNull();
+});
+
+it('keeps the lesson list mounted while the payment status refreshes', async () => {
+  const { get } = setup(true);
+  const button = await screen.findByRole('button', { name: 'Mark Physics as paid' });
+  const list = screen.getByRole('list', { name: 'My lessons' });
+  let resolveRefresh!: (value: LessonPage) => void;
+  get.mockImplementationOnce(() => new Promise(resolve => { resolveRefresh = resolve; }));
+
+  fireEvent.click(button);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole('list', { name: 'My lessons' })).toBe(list);
+  expect(screen.getByText('90 PLN · Unpaid')).toBeTruthy();
+  expect(button.getAttribute('aria-disabled')).toBe('true');
+
+  await act(async () => resolveRefresh({
+    items: [scheduled, { ...unpaid, charges: [{ ...unpaid.charges[0], paidAtUtc: '2026-11-19T10:00:00Z' }] }, paid, cancelled],
+    page: 1, pageSize: 4, totalCount: 6,
+  }));
+  expect(screen.getByRole('list', { name: 'My lessons' })).toBe(list);
+  expect(screen.getByText('90 PLN · Paid')).toBeTruthy();
+});
+
+it('keeps the list and offers retry if the payment status refresh fails', async () => {
+  const { get } = setup(true);
+  const button = await screen.findByRole('button', { name: 'Mark Physics as paid' });
+  get.mockRejectedValueOnce(new Error('Network error'));
+  fireEvent.click(button);
+
+  await screen.findByText('Something went wrong. Please try again.');
+  expect(screen.getByText('90 PLN · Unpaid')).toBeTruthy();
+  expect(button.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await screen.findByText('90 PLN · Paid');
+});
+
+it('does not show an obsolete payment refresh after changing the lesson filter', async () => {
+  const { get } = setup(true);
+  const button = await screen.findByRole('button', { name: 'Mark Physics as paid' });
+  let resolveRefresh!: (value: LessonPage) => void;
+  get.mockImplementationOnce(() => new Promise(resolve => { resolveRefresh = resolve; }));
+  fireEvent.click(button);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Upcoming' }));
+  await screen.findByText('1–1 of 1 lessons · Page 1 of 1');
+  await act(async () => resolveRefresh({ items: [unpaid], page: 1, pageSize: 4, totalCount: 1 }));
+  expect(screen.queryByText('90 PLN · Unpaid')).toBeNull();
+  expect(screen.getByText('Quadratic equations')).toBeTruthy();
 });
 
 it('keeps the unpaid state and reports a rejected tutor payment', async () => {

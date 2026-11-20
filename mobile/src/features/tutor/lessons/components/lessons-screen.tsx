@@ -16,7 +16,7 @@ export function TutorLessonsScreen() {
   const mutation = useWorkspaceMutation();
   async function markPaid(chargeIds: string[]) {
     await recordPayments(api, chargeIds);
-    query.reload();
+    query.refresh();
   }
   return <TutorPage topAligned eyebrow="T11 / TUTOR / LESSONS" contentContainerStyle={styles.content} headingStyle={styles.heading} title="My lessons" subtitle="All your lessons in one place — when, with which student and what you are teaching.">
     <LessonFilters view={query.view} onSelect={query.selectView} />
@@ -30,7 +30,7 @@ export function TutorLessonsScreen() {
           const unpaid = lesson.charges.filter(charge => !charge.paidAtUtc);
           if (unpaid.length === 0) return null;
           return <WorkspaceButton primary label="Mark as paid" accessibilityLabel={`Mark ${lesson.subject} as paid`}
-            disabled={mutation.busy} onPress={() => void mutation.run(() => markPaid(unpaid.map(charge => charge.chargeId)))} />;
+            disabled={mutation.busy || query.loading || !!query.error} onPress={() => void mutation.run(() => markPaid(unpaid.map(charge => charge.chargeId)))} />;
         }} />
       <LessonPagination data={query.data} onSelect={query.selectPage} />
     </>}

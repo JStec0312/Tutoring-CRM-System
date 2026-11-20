@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useApi } from '@/shared/api/api-context';
 import type { ApiClient } from '@/shared/api/api-client';
 import { ApiError } from '@/shared/api/api-error';
@@ -10,22 +10,36 @@ export function useWorkspaceQuery<T>(load: (api: ApiClient, signal: AbortSignal)
   const api = useApi();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<QueryState<T>>({ loading: true });
-  const reload = useCallback(() => setAttempt(value => value + 1), []);
+  const refreshRequest = useRef<{ api: ApiClient; load: typeof load } | null>(null);
+  const reload = useCallback(() => {
+    refreshRequest.current = null;
+    setAttempt(value => value + 1);
+  }, []);
+  const refresh = useCallback(() => {
+    refreshRequest.current = { api, load };
+    setAttempt(value => value + 1);
+  }, [api, load]);
 
   useFocusEffect(useCallback(() => {
     const controller = new AbortController();
-    setState({ loading: true });
+    const preserveData = refreshRequest.current?.api === api && refreshRequest.current.load === load;
+    refreshRequest.current = null;
+    if (preserveData) setState(current => ({ data: current.data, loading: true }));
+    else setState({ loading: true });
 
     void load(api, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ data, loading: false });
     }).catch(error => {
-      if (!controller.signal.aborted) setState({ error: errorMessage(error), loading: false });
+      if (!controller.signal.aborted) {
+        if (preserveData) setState(current => ({ data: current.data, error: errorMessage(error), loading: false }));
+        else setState({ error: errorMessage(error), loading: false });
+      }
     });
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Changing the attempt restarts the request while focused.
   }, [api, attempt, load]));
 
-  return { ...state, reload };
+  return { ...state, reload, refresh };
 }
 
 export function errorMessage(error: unknown) {

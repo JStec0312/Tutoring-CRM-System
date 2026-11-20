@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import { WorkspaceButton, WorkspaceCard, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
 import { QueryFeedback, TutorPage } from '../../workspace/components/tutor-workspace';
@@ -16,6 +17,13 @@ export function TutorLiveLessonScreen() {
   const active = useActiveLesson(true);
   const query = useTutorQuery(getNextLessons);
   const start = useWorkspaceMutation();
+
+  const { reload } = query;
+
+  // The upcoming list was loaded before the lesson started or ended, so refresh it when the active state changes.
+  useEffect(() => {
+    reload();
+  }, [active, reload]);
 
   function handleStart(lessonId: string) {
     void start.run(async () => {
