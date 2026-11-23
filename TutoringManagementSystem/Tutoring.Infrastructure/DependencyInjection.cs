@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Tutoring.Infrastructure.Authentication.EmailVerification;
 using Tutoring.Infrastructure.Authentication.Google;
+using Tutoring.Infrastructure.LiveKit;
 using Tutoring.Infrastructure.Authentication.Jwt;
 using Tutoring.Infrastructure.Authentication.Passwords;
 using Tutoring.Infrastructure.Authentication.RefreshTokens;
@@ -44,6 +45,8 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.SectionName)); 
         
+        services.Configure<LiveKitOptions>(
+            configuration.GetSection(LiveKitOptions.SectionName));
         
         services.AddDbContext<TutoringDbContext>(options =>
             options.UseSqlServer(
@@ -71,7 +74,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IEmailEventHandler, StudentInvitationCreatedEmailHandler>();
 
         services.AddSingleton<EmailEventDispatcher>();
-
+        services.AddSingleton<ILiveKitTokenGenerator, LiveKitTokenGenerator>();
         services.AddSingleton<IPublisher, RabbitMqPublisher>();
 
         return services;
