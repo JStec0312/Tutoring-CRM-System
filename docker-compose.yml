@@ -92,7 +92,21 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
-
+  livekit:
+    restart: "unless-stopped"
+    image: livekit/livekit-server:latest
+    container_name: tutoring-livekit-server
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+      - "3478:3478/udp"
+      - "5349:5349"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    command: --config /etc/livekit.yaml
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
   api:
     profiles:
       - full

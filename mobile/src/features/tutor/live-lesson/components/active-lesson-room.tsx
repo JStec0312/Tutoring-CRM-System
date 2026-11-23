@@ -36,7 +36,8 @@ export function ActiveLessonRoom() {
   }, [api, end, lessonId]);
 
   return <TutorPage title="Active lesson" subtitle="Lesson details will appear here once available.">
-    <Text style={ui.body}>ACTIVE</Text>    <QueryFeedback {...query} />
+    <Text style={ui.body}>ACTIVE</Text>
+    <QueryFeedback {...query} />
 
     <View style={ui.row}>
       {tabs.map(name => <WorkspaceButton key={name} label={name} primary={tab === name} onPress={() => setTab(name)} />)}
