@@ -18,10 +18,9 @@ The `full` Compose profile starts services in this order:
 
 1. SQL Server becomes healthy.
 2. `sql-security-init` configures TDE, audit and database identities.
-3. `migrations` runs the API image with `--migrate` and exits successfully.
-4. `api` starts with its runtime credential.
+3. `api` starts with its runtime credential. Migrations are excluded from the `full` profile and run only when explicitly requested.
 
-The [entry point](../../TutoringManagementSystem/Tutoring.Api/Program.cs) handles `--migrate` before registering HTTP/authentication/messaging services. Normal API startup, including Development, never runs migrations. A failed migration stops the dependent API from starting. Compose gives each process only its own database credential. Local environment files are excluded from the image build context.
+The [entry point](../../TutoringManagementSystem/Tutoring.Api/Program.cs) handles `--migrate` before registering HTTP/authentication/messaging services. Normal API startup, including Development, never runs migrations. The API depends on security initialization, not on the migration service. Compose gives each process only its own database credential. Local environment files are excluded from the image build context.
 
 ## Local setup
 
@@ -29,9 +28,10 @@ Keep the existing TDE secret files described in [TDE](tde.md). Add distinct `TUT
 
 For an API running on the host, update its `ConnectionStrings__DefaultConnection` to use `tutoring_app`, the matching password, and `127.0.0.1,1433`. Never give that process the migration connection string. Keep deployment credentials out of the host API's environment file.
 
-Start the full local stack from the repository root:
+For a new database, explicitly apply migrations before starting the full local stack from the repository root:
 
 ```powershell
+docker compose --profile migrations run --rm --build migrations
 docker compose --profile full up -d --build
 ```
 

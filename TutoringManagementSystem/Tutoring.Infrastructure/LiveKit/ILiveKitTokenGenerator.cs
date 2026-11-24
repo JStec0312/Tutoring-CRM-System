@@ -6,6 +6,7 @@ public interface ILiveKitTokenGenerator
 {
     string Generate(
         UserAccountId userId,
+        string userName,
         string roomName,
         DateTimeOffset expiresAtUtc);
 }

@@ -65,8 +65,15 @@ public sealed class JoinVideoCallHandler(
         var expiresAtUtc = nowUtc.AddMinutes(
             options.TokenLifetimeMinutes);
 
+        var userName = await dbContext.UserAccounts
+            .AsNoTracking()
+            .Where(account => account.Id == request.UserAccountId)
+            .Select(account => account.Profile.UserName)
+            .SingleAsync(cancellationToken);
+
         var accessToken = tokenGenerator.Generate(
             request.UserAccountId,
+            userName,
             roomName,
             expiresAtUtc);
 

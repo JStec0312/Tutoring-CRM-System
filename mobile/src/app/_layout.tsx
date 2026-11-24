@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useMemo, useState, type PropsWithChildren } from "react";
 import { Platform } from "react-native";
 
@@ -109,14 +110,17 @@ function AppNavigator() {
 
 export default function RootLayout() {
   const [manager] = useState(createSession);
+  const [queryClient] = useState(() => new QueryClient());
 
   return (
-    <AuthProvider manager={manager}>
-      <ApiBridge>
-        <GoogleContinuationProvider>
-          <AppNavigator />
-        </GoogleContinuationProvider>
-      </ApiBridge>
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider manager={manager}>
+        <ApiBridge>
+          <GoogleContinuationProvider>
+            <AppNavigator />
+          </GoogleContinuationProvider>
+        </ApiBridge>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

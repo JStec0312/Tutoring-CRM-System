@@ -159,6 +159,37 @@ public sealed class JoinVideoCallTests(IntegrationTestFixture fixture) : LessonI
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 
+    [Fact]
+    public async Task InProgressLessonToken_UsesAccountIdAndProfileUserName()
+    {
+        var (tutor, student, agreementId) = await CreateContextAsync();
+        var lessonId = await CreateLessonAsync(agreementId, Now.AddMinutes(-5), Now.AddMinutes(55));
+        await ExecuteDbAsync(async db =>
+        {
+            var lesson = await db.Lessons.SingleAsync(item => item.Id == new LessonId(lessonId));
+            lesson.Start(Now);
+            await db.SaveChangesAsync();
+        });
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        foreach (var accountToken in new[] { tutor.AccessToken, student.AccessToken })
+        {
+            using var response = await JoinAsync(client, lessonId, accountToken);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var call = await response.Content.ReadFromJsonAsync<JoinVideoCallResponse>();
+            Assert.NotNull(call);
+            AssertToken(call, accountToken, lessonId);
+            var accountId = new UserAccountId(Guid.Parse(new JsonWebToken(accountToken).Subject));
+            var userName = await ExecuteDbAsync(db => db.UserAccounts
+                .Where(account => account.Id == accountId)
+                .Select(account => account.Profile.UserName)
+                .SingleAsync());
+            var jwt = new JsonWebToken(call.AccessToken);
+            Assert.Equal(userName, jwt.GetClaim("name").Value);
+        }
+    }
+
     private async Task<(TestTutor Tutor, TestStudent Student, Guid AgreementId)> CreateContextAsync()
     {
         var tutor = await CreateTutorAsync("tutor@test.pl", "tutor");
@@ -201,7 +232,7 @@ public sealed class JoinVideoCallTests(IntegrationTestFixture fixture) : LessonI
         }, out var validatedToken);
         var jwt = Assert.IsType<JwtSecurityToken>(validatedToken);
         var accountId = new UserAccountId(Guid.Parse(new JsonWebToken(accountToken).Subject));
-        Assert.Equal(accountId.ToString(), jwt.Subject);
+        Assert.Equal(accountId.Value.ToString(), jwt.Subject);
         Assert.Equal(response.ExpiresAtUtc.ToUnixTimeSeconds(), jwt.Payload.Expiration);
         using var grant = JsonDocument.Parse(jwt.Payload["video"].ToString()!);
         Assert.True(grant.RootElement.GetProperty("roomJoin").GetBoolean());

@@ -9,7 +9,7 @@ public class LiveKitTokenGenerator(
     IOptions<LiveKitOptions> options
 ) : ILiveKitTokenGenerator
 {
-    public string Generate(UserAccountId userId, string roomName, DateTimeOffset expiresAtUtc)
+    public string Generate(UserAccountId userId, string userName, string roomName, DateTimeOffset expiresAtUtc)
     {
         var settings = options.Value;
         var videoGrant = new LiveKitSdk.VideoGrants{
@@ -22,7 +22,8 @@ public class LiveKitTokenGenerator(
         return new LiveKitSdk.AccessToken(
             settings.ApiKey,
             settings.ApiSecret)
-            .WithIdentity(userId.ToString())
+            .WithIdentity(userId.Value.ToString())
+            .WithName(userName)
             .WithExpiration(expiresAtUtc)
             .WithGrants(videoGrant)
             .ToJwt();

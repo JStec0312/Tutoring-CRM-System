@@ -53,7 +53,6 @@ services:
 
   migrations:
     profiles:
-      - full
       - migrations
 
     build:
@@ -134,11 +133,15 @@ services:
       Smtp__Host: mailpit
       Smtp__Port: 1025
 
+
+      LiveKit__ApiKey: "${LIVEKIT_API_KEY}"
+      LiveKit__ApiSecret: "${LIVEKIT_API_SECRET}"
+      LiveKit__PublicUrl: "${LIVEKIT_PUBLIC_URL:-http://localhost:7880}"
     ports:
       - "5106:8080"
 
     depends_on:
-      migrations:
+      sql-security-init:
         condition: service_completed_successfully
       rabbitmq:
         condition: service_started

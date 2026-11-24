@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { LessonVideoCall } from '@/shared/video-call/components/lesson-video-call';
 import { useApi } from '@/shared/api/api-context';
 import type { ApiClient } from '@/shared/api/api-client';
 import { WorkspaceButton, WorkspaceCard, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
@@ -42,7 +43,14 @@ export function ActiveLessonRoom() {
     <View style={ui.row}>
       {tabs.map(name => <WorkspaceButton key={name} label={name} primary={tab === name} onPress={() => setTab(name)} />)}
     </View>
-    {tab === 'Video' && <View style={styles.panel}><Text style={ui.body}>Video placeholder</Text></View>}
+    {lessonId && (
+      <View style={[styles.panel, tab !== 'Video' && styles.hidden]}>
+        <LessonVideoCall
+          key={lessonId}
+          lessonId={lessonId}
+        />
+      </View>
+    )}  
     {tab === 'Whiteboard' && <View style={styles.panel}><Text style={ui.body}>Whiteboard placeholder</Text></View>}
     {tab === 'Materials' && <WorkspaceCard title="Materials" detail="No materials attached yet." />}
     {!!end.error && <Text accessibilityRole="alert" style={ui.error}>{end.error}</Text>}
@@ -58,4 +66,5 @@ export function ActiveLessonRoom() {
 
 const styles = StyleSheet.create({
   panel: { minHeight: 160, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f2f2f2', borderColor: '#ccc', borderWidth: 1 },
+  hidden: { display: 'none' },
 });

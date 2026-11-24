@@ -8,6 +8,9 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@livekit/components-react": "^2.9.26",
+    "@livekit/components-styles": "^1.2.0",
+    "@tanstack/react-query": "^5.108.4",
     "expo": "~58.0.24",
     "expo-auth-session": "~58.0.19",
     "expo-constants": "~58.0.16",
@@ -21,6 +24,7 @@
     "expo-sharing": "~58.0.23",
     "expo-status-bar": "~58.0.5",
     "expo-web-browser": "~58.1.0",
+    "livekit-client": "^2.25.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

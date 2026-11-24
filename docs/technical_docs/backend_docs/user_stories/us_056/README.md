@@ -51,7 +51,7 @@ Example response for lesson `4b8c5b52-1d4e-4e80-9f3a-2c1b1a7d6e90`, with the con
 3. `JoinVideoCallHandler` queries `TutoringDbContext.Lessons` with `AsNoTracking()`, `ForParticipant(UserAccountId)`, and the requested lesson ID. Participation means the account belongs to the tutor or student on the lesson's agreement. Role authorization alone is insufficient.
 4. A missing or inaccessible lesson raises `LessonNotFoundForUserException`. Both cases return the same `404` code, avoiding disclosure of another participant's lesson.
 5. Any status other than `LessonStatus.InProgress` raises `LessonVideoCallUnavailableException`. This includes `Scheduled`, `Completed`, `Cancelled`, and `Missed`. Although the query selects the scheduled start and end, the current handler does not use them to enforce a join window. It does not check the agreement status separately.
-6. The handler builds the deterministic room name and token expiry. `LiveKitTokenGenerator` uses `Livekit.Server.Sdk.Dotnet` (currently version `1.2.7`) to sign the JWT with `LiveKit:ApiKey` and `LiveKit:ApiSecret`. The participant identity is `UserAccountId.ToString()`.
+6. The handler builds the deterministic room name and token expiry. `LiveKitTokenGenerator` uses `Livekit.Server.Sdk.Dotnet` (currently version `1.2.7`) to sign the JWT with `LiveKit:ApiKey` and `LiveKit:ApiSecret`. The participant identity is `UserAccountId.Value.ToString()`.
 7. The controller returns `JoinVideoCallResponse` with `200 OK`. Token issuance does not update the lesson, call `SaveChangesAsync`, or contact the LiveKit server. The handler logs the relevant IDs, expiry, and request metadata without logging the access token.
 
 The generator explicitly sets these video grants:
@@ -118,3 +118,11 @@ The suite contains scenarios for:
 `ParticipantsReceiveRoomScopedSignedTokens_ForScheduledAndInProgressLesson` first expects `200` for a newly scheduled lesson. The current handler returns `409` at that step, before the test starts the lesson and requests the student's token. `JoinWindow_IncludesBothBoundaries` also creates scheduled lessons and expects success at selected time boundaries; those success expectations conflict with the current status-only check.
 
 These tests document an older policy and must be reconciled with the intended rule before treating the suite as validation of the current implementation. This documentation change does not alter the handler or tests. No test run or live audio/video verification was performed for this documentation update.
+
+## Participant names and local media connectivity
+
+Join tokens use the account GUID as the stable participant identity (`sub`) and the authenticated account profile username as the display name (`name`). The name is read from the database after lesson access and status validation; it is not supplied by the client. The integration scenario `InProgressLessonToken_UsesAccountIdAndProfileUserName` verifies both participants.
+
+The web call relies on browser camera and microphone permission prompts, without an additional application consent form. Joining requests microphone access; the camera starts off and requests access when enabled in the call controls. Browsers may reuse an existing permission decision. Media device errors are shown separately from connection errors.
+
+For a browser on the same Windows host as Docker Desktop, `livekit.yaml` advertises `rtc.node_ip: 127.0.0.1` through the published RTC ports. The Docker bridge address is not reachable by the host browser. For a phone or another LAN client, use a reachable host LAN IP instead and configure HTTPS for browser media capture. This is a local development setting, not a production network configuration.
