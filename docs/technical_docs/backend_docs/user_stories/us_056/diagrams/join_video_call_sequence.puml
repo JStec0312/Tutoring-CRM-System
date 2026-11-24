@@ -1,0 +1,50 @@
+@startuml
+skinparam backgroundColor white
+hide footbox
+title US-056 - Join a lesson video call
+
+actor "Tutor / Student client" as Client
+participant "ASP.NET Core /\nJoinVideoCallController" as Controller
+participant JoinVideoCallHandler as Handler
+database TutoringDbContext as Db
+participant LiveKitTokenGenerator as Generator
+participant GlobalExceptionHandler as Errors
+participant "LiveKit server" as LiveKit
+
+Client -> Controller: POST /api/lessons/{lessonId}/video-call/join\nCRM bearer token; no body
+alt missing or invalid authentication / sub
+    Controller --> Client: 401 Unauthorized
+else missing Tutor / Student role
+    Controller --> Client: 403 Forbidden
+else authorized identity
+    Controller -> Handler: JoinVideoCallCommand(accountId, lessonId, metadata)\nvia MediatR
+    Handler -> Handler: nowUtc = TimeProvider.GetUtcNow()
+    Handler -> Db: AsNoTracking().ForParticipant(accountId)\nFind lesson by ID (CancellationToken)
+    Db --> Handler: Lesson projection or null
+    alt missing or inaccessible lesson
+        Handler -->> Errors: LessonNotFoundForUserException
+        Errors --> Client: 404 Lessons.NotFoundForUser
+    else status != InProgress
+        Handler -->> Errors: LessonVideoCallUnavailableException
+        Errors --> Client: 409 Lessons.VideoCallUnavailable
+    else InProgress
+        Handler -> Handler: room = lesson-{lessonId:N}\nexpiry = nowUtc + configured lifetime
+        Handler -> Generator: Generate(accountId, room, expiry)
+        Generator -> Generator: Sign room-scoped JWT with configured credentials\njoin, publish, subscribe, data
+        Generator --> Handler: accessToken
+        Handler --> Controller: JoinVideoCallResponse
+        Controller --> Client: 200 serverUrl, roomName, accessToken, expiresAtUtc
+        opt client proceeds to connect (outside backend request)
+            Client -> LiveKit: Connect using returned URL and token
+        end
+    end
+end
+
+note over Handler, Db
+No scheduled join-window check.
+No lesson status change or database write.
+end note
+note over Generator, LiveKit
+Token issuance does not contact LiveKit.
+end note
+@enduml

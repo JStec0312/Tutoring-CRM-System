@@ -1,5 +1,120 @@
-# US-056
+# US-056 - Join a lesson video call
 
 > As a student and tutor, we want audio and video calls in the app so that remote lessons do not require external tools.
 
-Not implemented yet.
+## Scope
+
+The backend issues a LiveKit access token and connection details to the authenticated tutor or student assigned to a lesson. The lesson must have status `InProgress`. The client uses the returned credentials to connect to LiveKit; this endpoint does not establish the audio/video connection itself.
+
+This document describes the current working-tree implementation. Token issuance is implemented, but the local integration tests still contain expectations from an earlier join policy; see [Tests](#tests).
+
+## FILES
+
+- Feature: [JoinVideoCall](../../../../../TutoringManagementSystem/Tutoring.Api/Features/LiveLessons/JoinVideoCall/)
+- Participant filtering: [AgreementAccessQueries.cs](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Common/Authorization/AgreementAccessQueries.cs)
+- Token generation and options: [LiveKit infrastructure](../../../../../TutoringManagementSystem/Tutoring.Infrastructure/LiveKit/)
+- Integration tests: [JoinVideoCallTests.cs](../../../../../TutoringManagementSystem/Tutoring.IntegrationTests/Features/LiveLessons/JoinVideoCall/JoinVideoCallTests.cs)
+- Error mapping: [GlobalExceptionHandler.cs](../../../../../TutoringManagementSystem/Tutoring.Api/GlobalExceptionHandler.cs)
+
+## API
+
+| Method | Endpoint | Auth | Result |
+| --- | --- | --- | --- |
+| POST | `/api/lessons/{lessonId}/video-call/join` | JWT, `Tutor` or `Student` role, and participation in the lesson | Returns connection details and a room-scoped token with `200 OK`. |
+
+The request has no body. `lessonId` is bound from the route, which requires a GUID. The acting account is read from the CRM JWT `sub` claim; the client does not supply an account ID.
+
+### Response
+
+Example response for lesson `4b8c5b52-1d4e-4e80-9f3a-2c1b1a7d6e90`, with the configured five-minute lifetime and an issuance time of `2026-11-23T16:00:00Z`:
+
+```json
+{
+  "serverUrl": "http://localhost:7880",
+  "roomName": "lesson-4b8c5b521d4e4e809f3a2c1b1a7d6e90",
+  "accessToken": "<signed LiveKit JWT>",
+  "expiresAtUtc": "2026-11-23T16:05:00+00:00"
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `serverUrl` | `string` | `LiveKit:PublicUrl`, which must be reachable by the client. |
+| `roomName` | `string` | `lesson-` followed by the lesson GUID in `N` format: 32 hexadecimal characters without hyphens. Both lesson participants receive the same room name. |
+| `accessToken` | `string` | LiveKit JWT signed with the configured API credentials, carrying the acting account identity and room permissions. |
+| `expiresAtUtc` | `DateTimeOffset` | Current UTC time from `TimeProvider` plus `LiveKit:TokenLifetimeMinutes`. |
+
+## Implementation
+
+1. `JoinVideoCallController` requires the `Tutor` or `Student` role and rejects a missing, malformed, or empty GUID in `sub` with `401 Unauthorized`.
+2. The controller collects the IP address, user agent, and trace identifier in `RequestMetadata`, then sends `JoinVideoCallCommand` through MediatR with the request cancellation token.
+3. `JoinVideoCallHandler` queries `TutoringDbContext.Lessons` with `AsNoTracking()`, `ForParticipant(UserAccountId)`, and the requested lesson ID. Participation means the account belongs to the tutor or student on the lesson's agreement. Role authorization alone is insufficient.
+4. A missing or inaccessible lesson raises `LessonNotFoundForUserException`. Both cases return the same `404` code, avoiding disclosure of another participant's lesson.
+5. Any status other than `LessonStatus.InProgress` raises `LessonVideoCallUnavailableException`. This includes `Scheduled`, `Completed`, `Cancelled`, and `Missed`. Although the query selects the scheduled start and end, the current handler does not use them to enforce a join window. It does not check the agreement status separately.
+6. The handler builds the deterministic room name and token expiry. `LiveKitTokenGenerator` uses `Livekit.Server.Sdk.Dotnet` (currently version `1.2.7`) to sign the JWT with `LiveKit:ApiKey` and `LiveKit:ApiSecret`. The participant identity is `UserAccountId.ToString()`.
+7. The controller returns `JoinVideoCallResponse` with `200 OK`. Token issuance does not update the lesson, call `SaveChangesAsync`, or contact the LiveKit server. The handler logs the relevant IDs, expiry, and request metadata without logging the access token.
+
+The generator explicitly sets these video grants:
+
+| Grant | Value | Purpose |
+| --- | --- | --- |
+| `roomJoin` | `true` | Join the named room. |
+| `room` | Generated lesson room name | Scope the join permission to this lesson. |
+| `canPublish` | `true` | Publish media tracks. |
+| `canSubscribe` | `true` | Subscribe to media tracks. |
+| `canPublishData` | `true` | Publish data to the room. |
+
+These permissions are the same for both participants. The generator does not set room administration grants. See [LiveKit access tokens and grants](https://docs.livekit.io/frontends/reference/tokens-grants/) for the grant definitions.
+
+## Errors
+
+| Scenario | HTTP status | Problem Details code |
+| --- | --- | --- |
+| Missing or invalid CRM authentication | `401 Unauthorized` | Authentication response; no feature-specific code. |
+| Authenticated account has neither `Tutor` nor `Student` role | `403 Forbidden` | Authorization response; no feature-specific code. |
+| Missing, malformed, or empty GUID in JWT `sub` | `401 Unauthorized` | Returned directly by the controller; no exception code. |
+| Lesson does not exist or the caller is not its tutor/student | `404 Not Found` | `Lessons.NotFoundForUser` |
+| Owned lesson is not `InProgress` | `409 Conflict` | `Lessons.VideoCallUnavailable` |
+
+`GlobalExceptionHandler` maps the feature's not-found and conflict exceptions to Problem Details and includes their stable `code` values. A non-GUID route segment does not match the controller's `{lessonId:guid}` route.
+
+The feature has no dedicated LiveKit configuration exception or startup validation for these options. An `ArgumentException` from token generation is mapped by the global handler to `400 Request.Invalid`, with the exception message in `detail`. Missing credentials must be corrected in the API configuration; they are not request-body fields.
+
+## Configuration
+
+[LiveKitOptions.cs](../../../../../TutoringManagementSystem/Tutoring.Infrastructure/LiveKit/LiveKitOptions.cs) is bound from the `LiveKit` configuration section by [DependencyInjection.cs](../../../../../TutoringManagementSystem/Tutoring.Infrastructure/DependencyInjection.cs).
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `LiveKit:ApiKey` | Empty string | API key used to issue tokens. Must match the target LiveKit server. |
+| `LiveKit:ApiSecret` | Empty string | Secret used to sign tokens. Must match the target LiveKit server. |
+| `LiveKit:PublicUrl` | `http://localhost:7880` | Server URL returned to the client. |
+| `LiveKit:TokenLifetimeMinutes` | `5` | Minutes added to the current UTC time when issuing a token. |
+
+The checked-in [appsettings.json](../../../../../TutoringManagementSystem/Tutoring.Api/appsettings.json) also leaves the credentials empty. Supply API configuration through the existing configuration providers, for example environment variables `LiveKit__ApiKey`, `LiveKit__ApiSecret`, `LiveKit__PublicUrl`, and `LiveKit__TokenLifetimeMinutes`. Keep actual secrets outside documentation and source control.
+
+[docker-compose.yml](../../../../../docker-compose.yml) includes a `livekit` service and supplies its `LIVEKIT_KEYS` from `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. The API service's environment block currently does not forward corresponding `LiveKit__...` settings. Configuring the server container alone therefore does not configure the backend token generator. `localhost` in the returned URL refers to the client device, so configure a client-reachable address for other devices.
+
+## Diagram
+
+![Join a lesson video call](diagrams/join_video_call_sequence.svg)
+
+[PlantUML source](diagrams/join_video_call_sequence.puml)
+
+## Tests
+
+The local `Tutoring.IntegrationTests.Features.LiveLessons.JoinVideoCall.JoinVideoCallTests` suite uses the real HTTP pipeline, the shared SQL Server integration fixture, a fixed `TimeProvider`, and explicit test LiveKit credentials. Token assertions validate the signature, issuer, participant identity, room, expiry, and publish/subscribe/data grants. No LiveKit server is contacted by these tests.
+
+The suite contains scenarios for:
+
+- Tutor/student token issuance and a shared room name.
+- Join-window boundaries.
+- Conflict responses for `Cancelled`, `Completed`, and `Missed` lessons, with unchanged persisted status.
+- `404 Lessons.NotFoundForUser` for unknown lessons and unrelated participants.
+- Anonymous requests returning `401` and an administrator-only account returning `403`.
+
+### Current test mismatch
+
+`ParticipantsReceiveRoomScopedSignedTokens_ForScheduledAndInProgressLesson` first expects `200` for a newly scheduled lesson. The current handler returns `409` at that step, before the test starts the lesson and requests the student's token. `JoinWindow_IncludesBothBoundaries` also creates scheduled lessons and expects success at selected time boundaries; those success expectations conflict with the current status-only check.
+
+These tests document an older policy and must be reconciled with the intended rule before treating the suite as validation of the current implementation. This documentation change does not alter the handler or tests. No test run or live audio/video verification was performed for this documentation update.

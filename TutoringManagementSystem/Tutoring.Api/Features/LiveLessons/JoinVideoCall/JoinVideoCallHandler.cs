@@ -48,18 +48,12 @@ public sealed class JoinVideoCallHandler(
                 request.LessonId);
         }
 
-        var canJoin =
-            lesson.Status == LessonStatus.Scheduled &&
-            nowUtc >= lesson.StartsAtUtc.AddMinutes(-10) &&
-            nowUtc <= lesson.EndsAtUtc.AddMinutes(15);
-
-        if (!canJoin)
+        if (lesson.Status != LessonStatus.InProgress)
         {
             logger.LogWarning(
-                "Video call unavailable. LessonId: {LessonId}, Status: {Status}, NowUtc: {NowUtc}, RequestMetadata: {RequestMetadata}",
+                "Video call unavailable. LessonId: {LessonId}, Status: {Status}, RequestMetadata: {RequestMetadata}",
                 request.LessonId,
                 lesson.Status,
-                nowUtc,
                 request.RequestMetadata);
 
             throw new LessonVideoCallUnavailableException();
