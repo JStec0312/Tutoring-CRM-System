@@ -30,6 +30,8 @@ public sealed class GlobalExceptionHandler(
                 uploadFailed.Message),
             Tutoring.Infrastructure.FileStorage.UploadTooLargeException tooLarge => new ErrorDetails(
                 StatusCodes.Status413PayloadTooLarge, "File too large", tooLarge.Code, tooLarge.Message),
+            Tutoring.Infrastructure.LiveKit.LiveKitUnavailableException liveKitUnavailable => new ErrorDetails(
+                StatusCodes.Status503ServiceUnavailable, "Service unavailable", "Lessons.VideoCallPresenceUnavailable", liveKitUnavailable.Message),
             BadHttpRequestException badRequest => new ErrorDetails(
                 badRequest.StatusCode, "Invalid request", "Request.Invalid", badRequest.Message),
             NotFoundException notFoundException => new ErrorDetails(

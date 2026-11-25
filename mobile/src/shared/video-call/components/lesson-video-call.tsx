@@ -8,6 +8,7 @@ import {
 import { joinVideoCall } from '../api/join-video-call';
 import type { LessonVideoCallProps } from '../models/lesson-video-call-props';
 import { VideoCallRoom } from './video-call-room';
+import { CallPresence } from './call-presence';
 
 
 
@@ -43,6 +44,7 @@ export function LessonVideoCall({ lessonId }: LessonVideoCallProps) {
       }
   return (
     <View style={ui.stack}>
+      <CallPresence lessonId={lessonId} />
       <WorkspaceButton
         label="Join call"
         onPress={handleJoinCall}

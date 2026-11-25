@@ -7,5 +7,7 @@ public sealed class LiveKitOptions
     public string ApiSecret { get; set; } = "";
     public string PublicUrl { get; set; } = "http://localhost:7880";
 
+    public string InternalUrl { get; set; } = "";
+
     public int TokenLifetimeMinutes { get; set; } = 5;
 }

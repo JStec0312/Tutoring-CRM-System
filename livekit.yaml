@@ -4,8 +4,7 @@ rtc:
   tcp_port: 7881
   udp_port: 7882
   use_external_ip: false
-  # Local browser on the Docker Desktop host. For LAN clients, use the host LAN IP.
-  node_ip: 127.0.0.1
+  # Docker Compose supplies the advertised address with --node-ip.
 
 turn:
   enabled: false

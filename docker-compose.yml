@@ -103,7 +103,7 @@ services:
       - "5349:5349"
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml:ro
-    command: --config /etc/livekit.yaml
+    command: --config /etc/livekit.yaml --node-ip ${LIVEKIT_NODE_IP:-127.0.0.1}
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
   api:
@@ -136,6 +136,7 @@ services:
 
       LiveKit__ApiKey: "${LIVEKIT_API_KEY}"
       LiveKit__ApiSecret: "${LIVEKIT_API_SECRET}"
+      LiveKit__InternalUrl: "http://livekit:7880"
       LiveKit__PublicUrl: "${LIVEKIT_PUBLIC_URL:-http://localhost:7880}"
     ports:
       - "5106:8080"
