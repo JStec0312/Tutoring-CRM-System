@@ -7,7 +7,7 @@ import {
 } from '@/shared/components/ui/workspace-controls';
 import { joinVideoCall } from '../api/join-video-call';
 import { LessonVideoCallProps } from '../models/lesson-video-call-props';
-import { VideoCallRoom } from './video-call-room.web';
+import { VideoCallRoom } from './video-call-room';
 
 
 
