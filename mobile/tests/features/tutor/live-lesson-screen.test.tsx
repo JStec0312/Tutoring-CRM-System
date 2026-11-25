@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
+import { TutorLiveLessonScreen } from '@/features/tutor/live-lesson/components/live-lesson-screen';
 import { useEffect } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ApiClient } from '@/shared/api/api-client';
 import { ApiProvider } from '@/shared/api/api-context';
 import { ApiError } from '@/shared/api/api-error';
+
+vi.mock('@/shared/session/AuthProvider', () => ({ useSessionManager: () => ({ getGeneration: () => 0 }) }));
+vi.mock('@/shared/video-call/components/lesson-video-call', () => ({ LessonVideoCall: () => <div>Video call</div> }));
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-safe-area-context', async () => {
@@ -16,7 +21,6 @@ vi.mock('expo-router', () => ({
   useFocusEffect: (effect: Parameters<typeof useEffect>[0]) => useEffect(effect, [effect]),
 }));
 
-import { TutorLiveLessonScreen } from '@/features/tutor/live-lesson/components/live-lesson-screen';
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
@@ -29,7 +33,8 @@ function activeLessonGet(lessonId: string | null) {
 
 function renderScreen(get: ApiClient['get'], put: ApiClient['put'] = vi.fn()) {
   const api = { get, put } as unknown as ApiClient;
-  return render(<ApiProvider client={api}><TutorLiveLessonScreen /></ApiProvider>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  return render(<QueryClientProvider client={client}><ApiProvider client={api}><TutorLiveLessonScreen /></ApiProvider></QueryClientProvider>);
 }
 
 async function findEnabledEndLessonButton() {

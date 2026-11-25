@@ -126,3 +126,9 @@ Join tokens use the account GUID as the stable participant identity (`sub`) and 
 The web call relies on browser camera and microphone permission prompts, without an additional application consent form. Joining requests microphone access; the camera starts off and requests access when enabled in the call controls. Browsers may reuse an existing permission decision. Media device errors are shown separately from connection errors.
 
 For a browser on the same Windows host as Docker Desktop, `livekit.yaml` advertises `rtc.node_ip: 127.0.0.1` through the published RTC ports. The Docker bridge address is not reachable by the host browser. For a phone or another LAN client, use a reachable host LAN IP instead and configure HTTPS for browser media capture. This is a local development setting, not a production network configuration.
+
+## Shared tutor and student live lesson screen
+
+Both roles render `mobile/src/shared/lessons/components/live-lesson-room.tsx`, including the same video call, section controls and participant details. Whiteboard and materials remain explicit placeholders. The video component stays mounted when a different section is selected, so switching sections does not end the call.
+
+`useCurrentLesson` shares React Query state with the active-lesson navigation indicator. Its key includes the session generation and role filter, and it polls every ten seconds. Local lesson status changes invalidate the current-lesson queries immediately. The student sees a waiting state until the tutor starts a lesson; completing a lesson removes its room on the next successful refresh. Only the tutor has start/end actions. Camera and microphone permissions remain browser-managed.
