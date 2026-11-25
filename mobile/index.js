@@ -1,2 +1,2 @@
-import './src/shared/video-call/setup';
+import './src/shared/video-call/rtc-setup/setup';
 import 'expo-router/entry';

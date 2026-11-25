@@ -6,7 +6,7 @@ import {
   workspaceStyles as ui,
 } from '@/shared/components/ui/workspace-controls';
 import { joinVideoCall } from '../api/join-video-call';
-import { LessonVideoCallProps } from '../models/lesson-video-call-props';
+import type { LessonVideoCallProps } from '../models/lesson-video-call-props';
 import { VideoCallRoom } from './video-call-room';
 
 

@@ -4,7 +4,15 @@
     "expo-router",
     "expo-status-bar",
     "expo-sharing",
-    "expo-web-browser"
+    "expo-web-browser",
+    "@livekit/react-native-expo-plugin",
+    [
+      "@config-plugins/react-native-webrtc",
+      {
+        "cameraPermission": "Allow Tutoring CRM to use your camera during lessons.",
+        "microphonePermission": "Allow Tutoring CRM to use your microphone during lessons."
+      }
+    ]
   ],
   "android": {
     "package": "com.turotingcrm.mobile"
