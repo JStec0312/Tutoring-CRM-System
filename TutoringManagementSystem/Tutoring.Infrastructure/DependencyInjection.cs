@@ -75,8 +75,6 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddSingleton<EmailEventDispatcher>();
         services.AddSingleton<ILiveKitTokenGenerator, LiveKitTokenGenerator>();
-        services.AddHttpClient<ILiveKitRoomReader, LiveKitRoomReader>(client =>
-            client.Timeout = TimeSpan.FromSeconds(4));
         services.AddSingleton<IPublisher, RabbitMqPublisher>();
 
         return services;

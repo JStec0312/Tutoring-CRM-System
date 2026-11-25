@@ -5,6 +5,7 @@ using Tutoring.Api;
 using Tutoring.Api.Configuration;
 using Tutoring.Infrastructure;
 using Tutoring.Infrastructure.Persistence;
+using Tutoring.Infrastructure.LiveKit;
 using DotNetEnv;
 
 
@@ -52,6 +53,8 @@ if (builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHttpClient<ILiveKitRoomReader, LiveKitRoomReader>(client =>
+    client.Timeout = TimeSpan.FromSeconds(4));
 
 if (!builder.Environment.IsEnvironment("IntegrationTests"))
 {
