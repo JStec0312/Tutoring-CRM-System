@@ -53,15 +53,13 @@ afterEach(async () => {
 });
 
 function showRoom() {
-  return render(<VideoCallRoom serverUrl="ws://192.168.18.171:7880" accessToken="test-token" onLeave={state.leave} />);
+  return render(<VideoCallRoom onLeave={state.leave} />);
 }
 
-it('starts audio before connecting, keeps devices off and displays username', async () => {
+it('renders device controls and username without owning the audio session', async () => {
   showRoom();
   await screen.findByText('Connected');
-  expect(state.start).toHaveBeenCalledOnce();
-  expect(state.roomProps.audio).toBe(false);
-  expect(state.roomProps.video).toBe(false);
+  expect(state.start).not.toHaveBeenCalled();
   expect(screen.getByText('dev-tutor (you)')).toBeTruthy();
   expect(screen.queryByText('private-account-id')).toBeNull();
   expect(state.request).not.toHaveBeenCalled();
@@ -110,23 +108,12 @@ it('does not publish after leaving while a permission prompt is pending', async 
   view.unmount();
   await act(async () => { resolvePermission('granted'); });
   expect(state.camera).not.toHaveBeenCalled();
-  await waitFor(() => expect(state.stop).toHaveBeenCalledOnce());
+  expect(state.stop).not.toHaveBeenCalled();
 });
 
-it('stops the audio session on disconnection and preserves the retry message', async () => {
+it('uses the provider leave callback', async () => {
   showRoom();
-  await screen.findByText('Connected');
-  act(() => { (state.roomProps.onDisconnected as () => void)(); });
-  await screen.findByText('The call was disconnected. Leave and join again to retry.');
-  await waitFor(() => expect(state.stop).toHaveBeenCalledOnce());
-  expect(state.leave).not.toHaveBeenCalled();
-});
-
-it('does not connect when starting the audio session fails', async () => {
-  state.start.mockRejectedValueOnce(new Error('native audio unavailable'));
-  showRoom();
-  await screen.findByText('Could not start the call audio session. Leave and try again.');
-  expect(state.roomProps.token).toBeUndefined();
-  fireEvent.click(screen.getByRole('button', { name: 'Leave call' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Leave call' }));
   expect(state.leave).toHaveBeenCalledOnce();
+  expect(state.stop).not.toHaveBeenCalled();
 });

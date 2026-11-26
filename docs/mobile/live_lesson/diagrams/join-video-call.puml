@@ -1,0 +1,48 @@
+@startuml
+title Join a lesson call on the web
+autonumber
+actor User
+participant "LessonVideoCall.web" as Screen
+participant "CRM API" as API
+database "CRM database" as DB
+participant "VideoCallProvider" as Provider
+participant "LiveKit Room" as Room
+participant "LiveKit server" as LiveKit
+
+opt Pre-call view is mounted
+  Screen -> API : GET /api/lessons/{id}/video-call/presence
+  API -> DB : verify participant and InProgress status
+  API -> LiveKit : list active room participants
+  LiveKit --> API : participant identities
+  API --> Screen : isSomeoneWaiting
+  note over Screen : Presence is polled every 5 seconds while eligible.\nThis does not join the room or request media access.
+end
+
+User -> Screen : Join call
+Screen -> API : POST /api/lessons/{id}/video-call/join
+API -> DB : verify tutor/student participation and InProgress
+alt Access or status rejected
+  API --> Screen : 401 / 403 / 404 / 409
+  Screen --> User : Could not join the call
+else Authorized
+  API -> API : sign room-scoped LiveKit token
+  API --> Screen : serverUrl, roomName, accessToken, expiresAtUtc
+  Screen -> Provider : joinCall(lessonId, serverUrl, accessToken)
+  Provider -> Provider : reject if unmounted or another Room exists
+  Provider -> Room : create Room and register Disconnected listener
+  Provider -> Room : connect(serverUrl, accessToken)
+  Room -> LiveKit : authenticate and join token-authorized room
+  alt Connection succeeds and Room is still current
+    LiveKit --> Room : connected
+    Room --> Provider : connect resolves
+    Provider --> Screen : room available, isConnecting = false
+    Screen -> Screen : mount video tiles and controls
+    note over Provider : Mount one persistent audio renderer.\nMicrophone and camera start disabled.
+  else Connection fails
+    Room --> Provider : connect rejects
+    Provider -> Room : disconnect and clear current state
+    Provider --> Screen : throw connection error
+    Screen --> User : Could not join the call
+  end
+end
+@enduml

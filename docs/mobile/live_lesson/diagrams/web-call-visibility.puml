@@ -1,0 +1,52 @@
+@startuml
+title Why switching tabs or minimizing does not end the web call
+autonumber
+actor User
+participant "Browser" as Browser
+participant "Authenticated layout" as Layout
+participant "Lesson view" as View
+participant "VideoCallProvider" as Provider
+participant "LiveKit Room" as Room
+participant "Persistent audio renderer" as Audio
+participant "LiveKit server" as Server
+
+note over Layout, Provider : Provider and Room are already connected.
+User -> Browser : Switch to another browser tab or minimize window
+Browser -> Browser : page becomes hidden; window loses focus
+note over Layout, Audio
+The authenticated layout is not unmounted by this action.
+The app has no visibilitychange/blur disconnect handler.
+The Room instance and audio renderer remain mounted.
+end note
+Room <--> Server : existing connection continues while runtime/network allow
+Room --> Audio : received remote audio tracks
+
+User -> Browser : Return to the application
+Browser -> Browser : page becomes visible
+note over Provider, Server : No join request or replacement Room is needed.
+
+User -> View : Navigate to calendar inside the app
+View -> View : lesson view may unmount
+note over Layout, Audio
+Provider and audio renderer remain above route content.
+Video tiles can disappear without ending the session.
+There is currently no global call toolbar or PiP window.
+end note
+
+alt Leave through call controls or provider.leaveCall()
+  User -> Room : disconnect()
+  Room --> Provider : Disconnected event
+  Provider -> Provider : clear room, lessonId and isConnecting
+  Provider -> Audio : unmount audio renderer
+else Logout removes authenticated layout
+  Layout -> Provider : unmount
+  Provider -> Provider : mark unmounted and clear activeRoomRef
+  Provider -> Room : disconnect()
+  Audio -> Audio : unmount with provider
+end
+
+note over Browser, Server
+Closing/reloading the page or OS suspension is different from hiding it.
+The provider cannot guarantee continued execution in these cases.
+end note
+@enduml

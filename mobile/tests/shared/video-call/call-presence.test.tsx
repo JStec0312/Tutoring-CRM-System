@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -7,6 +8,21 @@ import type { ApiClient } from '@/shared/api/api-client';
 import { LessonVideoCall } from '@/shared/video-call/components/lesson-video-call';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
+
+// This suite exercises presence; native session lifecycle has separate tests.
+vi.mock('@/shared/video-call/providers/video-call-provider', () => ({
+  useVideoCall: () => {
+    const [room, setRoom] = useState<object | null>(null);
+    let lessonId: string | null = null;
+    if (room) lessonId = 'lesson-1';
+    return {
+      room, lessonId, isConnecting: false,
+      joinCall: async () => { setRoom({}); },
+      leaveCall: async () => { setRoom(null); },
+    };
+  },
+}));
+
 vi.mock('@/shared/session/AuthProvider', () => ({ useSessionManager: () => ({ getGeneration: () => 0 }) }));
 vi.mock('@/shared/video-call/components/video-call-room', () => ({
   VideoCallRoom: ({ onLeave }: { onLeave: () => void }) => <button onClick={onLeave}>Leave test call</button>,

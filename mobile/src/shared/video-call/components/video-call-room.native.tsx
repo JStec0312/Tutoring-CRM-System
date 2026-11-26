@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import {
-  LiveKitRoom, VideoTrack, isTrackReference, useConnectionState,
+  VideoTrack, isTrackReference, useConnectionState,
   useLocalParticipant, useTracks, type TrackReferenceOrPlaceholder,
 } from '@livekit/react-native';
-import { ConnectionState, LocalVideoTrack, MediaDeviceFailure, Track } from 'livekit-client';
+import { ConnectionState, LocalVideoTrack, Track } from 'livekit-client';
 import { WorkspaceButton, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
-import type { VideoCallRoomProps } from '../models/video-call-room-props';
 import { requestCallPermission } from '../models/request-call-permission.native';
-import { useNativeAudioSession } from '../models/use-native-audio-session';
 
 function ParticipantVideo({ track }: { track: TrackReferenceOrPlaceholder }) {
   let name = track.participant.name || 'Participant';
@@ -31,7 +29,9 @@ function RoomContent() {
   const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [frontCamera, setFrontCamera] = useState(true);
+  const [frontCamera, setFrontCamera] = useState(() => {
+    return cameraTrack?.track?.mediaStreamTrack.getSettings().facingMode !== 'environment';
+  });
   const inFlight = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -109,36 +109,9 @@ function RoomContent() {
   </View>;
 }
 
-export function VideoCallRoom({ serverUrl, accessToken, onLeave }: VideoCallRoomProps) {
-  const [error, setError] = useState('');
-  const [disconnected, setDisconnected] = useState(false);
-  const audio = useNativeAudioSession(!disconnected);
-  const handleError = useCallback((failure: Error) => {
-    if (MediaDeviceFailure.getFailure(failure) === MediaDeviceFailure.PermissionDenied) {
-      setError('Camera or microphone access was denied. You can enable access in the app system settings.');
-    } else {
-      setError('Could not connect to the call. Check the server address and network, then leave and join again.');
-    }
-  }, []);
-  const handleDisconnected = useCallback(() => {
-    setDisconnected(true);
-    setError('The call was disconnected. Leave and join again to retry.');
-  }, []);
-
+export function VideoCallRoom({ onLeave }: { onLeave: () => void }) {
   return <View style={styles.room}>
-    {!!audio.error && <Text accessibilityRole="alert" style={ui.error}>{audio.error}</Text>}
-    {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
-    {!audio.ready && !audio.error && <Text style={ui.body}>Preparing call audio…</Text>}
-    {audio.ready && !disconnected && <LiveKitRoom
-      serverUrl={serverUrl}
-      token={accessToken}
-      connect
-      audio={false}
-      video={false}
-      options={{ adaptiveStream: { pixelDensity: 'screen' } }}
-      onError={handleError}
-      onDisconnected={handleDisconnected}
-    ><RoomContent /></LiveKitRoom>}
+    <RoomContent />
     <WorkspaceButton label="Leave call" onPress={onLeave} />
   </View>;
 }

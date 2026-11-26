@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+title Web video call: ownership and data flow
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "Authenticated browser app" {
+  component "VideoCallProvider\nmounted above navigation" as Provider
+  component "LiveKit Room\none active session" as Room
+  component "Lesson / calendar / other routes" as Routes
+  component "VideoCallRoom.web\nvideo tiles and controls" as View
+  component "RoomAudioRenderer + StartAudio\nmounted outside route content" as Audio
+}
+component "CRM API\nauthorization and tokens" as API
+database "CRM database\nlesson and participants" as DB
+cloud "LiveKit server\nroom: lesson-{lessonId:N}" as LiveKit
+
+Routes --> API : POST join / GET presence
+API --> DB : verify participation and InProgress
+API --> LiveKit : RoomService presence query only
+API --> Routes : signed token + server URL / presence
+Routes --> Provider : joinCall(credentials)
+Provider *-- Room : owns connection lifecycle
+Provider --> Audio : provides the same Room
+View --> Room : video tracks and media controls
+Audio --> Room : remote audio tracks
+Room <--> LiveKit : signaling and published/subscribed media
+
+note bottom of Provider
+Changing route content does not remove this provider.
+No visibilitychange or blur handler disconnects the room.
+end note
+note bottom of API
+The CRM API signs tokens locally.
+It does not forward the conversation media.
+end note
+@enduml

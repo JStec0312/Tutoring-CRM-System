@@ -1,59 +1,89 @@
 import '@livekit/components-styles';
-import { useState } from 'react';
-import { LiveKitRoom, VideoConference } from '@livekit/components-react';
-import { DisconnectReason, MediaDeviceFailure } from 'livekit-client';
-import type { VideoCallRoomProps } from '../models/video-call-room-props';
 
-export function VideoCallRoom({ serverUrl, accessToken, onLeave }: VideoCallRoomProps) {
-  const [disconnected, setDisconnected] = useState(false);
+import { useEffect, useState } from 'react';
+import {
+  ControlBar,
+  GridLayout,
+  ParticipantTile,
+  useTracks,
+} from '@livekit/components-react';
+import { MediaDeviceFailure, RoomEvent, Track } from 'livekit-client';
+import { useVideoCall } from '../providers/video-call-provider.web';
+
+export function VideoCallRoom() {
+  const { room } = useVideoCall();
   const [errorMessage, setErrorMessage] = useState('');
 
-  function handleConnectionError() {
-    setErrorMessage('Could not establish the call connection. Leave and try joining again.');
-  }
+  const tracks = useTracks([
+    { source: Track.Source.Camera, withPlaceholder: true },
+    { source: Track.Source.ScreenShare, withPlaceholder: false },
+  ]);
 
-  function handleDisconnected(reason?: DisconnectReason) {
-    if (reason === DisconnectReason.CLIENT_INITIATED) {
-      onLeave();
+  useEffect(() => {
+    if (!room) {
       return;
     }
 
-    setDisconnected(true);
-    setErrorMessage('The call was disconnected. Leave and join again to retry.');
-  }
+    function handleMediaDeviceError(error: Error) {
+      const failure = MediaDeviceFailure.getFailure(error);
 
-  function handleMediaDeviceFailure(failure?: MediaDeviceFailure) {
-    if (failure === MediaDeviceFailure.PermissionDenied) {
-      setErrorMessage('Camera or microphone access was denied. Allow access in your browser site settings, then enable the device again.');
-    } else if (failure === MediaDeviceFailure.NotFound) {
-      setErrorMessage('The selected camera or microphone was not found. Check that the device is connected.');
-    } else if (failure === MediaDeviceFailure.DeviceInUse) {
-      setErrorMessage('The camera or microphone is unavailable. Close other apps using the device and try again.');
-    } else {
-      setErrorMessage('Could not access the camera or microphone. Check your devices and browser permissions.');
+      if (failure === MediaDeviceFailure.PermissionDenied) {
+        setErrorMessage(
+          'Camera or microphone access was denied. Check your browser permissions.',
+        );
+      } else if (failure === MediaDeviceFailure.NotFound) {
+        setErrorMessage(
+          'Camera or microphone was not found. Check your connected devices.',
+        );
+      } else if (failure === MediaDeviceFailure.DeviceInUse) {
+        setErrorMessage(
+          'Camera or microphone is unavailable. Close other apps using the device.',
+        );
+      } else {
+        setErrorMessage(
+          'Could not access the camera or microphone. Check your devices.',
+        );
+      }
     }
-  }
+
+    room.on(RoomEvent.MediaDevicesError, handleMediaDeviceError);
+
+    return () => {
+      room.off(RoomEvent.MediaDevicesError, handleMediaDeviceError);
+    };
+  }, [room]);
 
   return (
-    <div style={{ width: '100%' }}>
-      {errorMessage && <p role="alert" style={{ color: '#9d2525', padding: 12 }}>{errorMessage}</p>}
-      <button type="button" onClick={onLeave} style={{ minHeight: 48, padding: '12px 20px', marginBlock: 8, font: 'inherit' }}>Leave call</button>
-      {!disconnected && (
-        <LiveKitRoom
-          serverUrl={serverUrl}
-          token={accessToken}
-          connect
-          audio={true}
-          video={false}
-          onDisconnected={handleDisconnected}
-          onError={handleConnectionError}
-          onMediaDeviceFailure={handleMediaDeviceFailure}
-          data-lk-theme="default"
-          style={{ width: '100%', height: 'min(600px, 75dvh)' }}
-        >
-          <VideoConference />
-        </LiveKitRoom>
+    <div
+      data-lk-theme="default"
+      style={{
+        width: '100%',
+        height: 'min(600px, 75dvh)',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
+      {errorMessage && (
+        <p role="alert" style={{ color: '#9d2525', padding: 12 }}>
+          {errorMessage}
+        </p>
       )}
+
+      <div style={{ flex: 1, minHeight: 0 }}>
+        <GridLayout tracks={tracks}>
+          <ParticipantTile />
+        </GridLayout>
+      </div>
+
+      <ControlBar
+        controls={{
+          microphone: true,
+          camera: true,
+          screenShare: true,
+          chat: false,
+          leave: true,
+        }}
+      />
     </div>
   );
 }

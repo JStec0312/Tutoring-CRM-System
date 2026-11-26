@@ -1,0 +1,49 @@
+@startuml
+title Native call survives navigation to calendar
+autonumber
+actor User
+participant "Authenticated layout" as Layout
+participant "VideoCallProvider.native" as Provider
+participant "Native AudioSession" as Audio
+participant "LiveKit Room" as Room
+participant "Lesson view" as View
+participant "Persistent call bar" as Bar
+
+User -> View : Join call
+View -> Provider : joinCall(credentials)
+Provider -> Audio : enqueue startAudioSession()
+Audio --> Provider : ready
+Provider -> Room : connect(serverUrl, token)
+Room --> Provider : connected
+Provider --> View : shared RoomContext
+
+User -> Layout : Navigate to calendar
+Layout -> View : unmount video tiles and controls
+note over Provider, Room
+Provider remains above navigation.
+The same Room and native audio session stay active.
+Camera and microphone state belong to that Room.
+end note
+Layout -> Bar : keep Return / Leave controls mounted
+User -> Bar : Return to call
+Bar -> Layout : navigate to tutor/student live lesson
+Layout -> View : mount view using existing RoomContext
+note over Provider, View : No new token request, Room, or audio start.
+
+alt Leave through room view or call bar
+  User -> Provider : leaveCall()
+  Provider -> Provider : clear active session
+  Provider -> Room : enqueue disconnect()
+  Provider -> Audio : stopAudioSession() after disconnect
+else Logout removes authenticated layout
+  Layout -> Provider : unmount
+  Provider -> Room : enqueue disconnect()
+  Provider -> Audio : stopAudioSession() after disconnect
+end
+
+note over Provider, Audio
+Audio operations are serialized.
+A canceled attempt cannot stop a newer call's audio.
+OS-level background calling is a separate feature.
+end note
+@enduml

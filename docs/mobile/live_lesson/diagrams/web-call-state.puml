@@ -1,0 +1,34 @@
+@startuml
+!pragma layout smetana
+title Web provider lifecycle (application state, not SDK connection states)
+skinparam shadowing false
+
+state "Idle\nroom = null\nlessonId = null\nisConnecting = false" as Idle
+state "Connecting\nactiveRoomRef holds candidate\nroom = null\nlessonId = requested lesson\nisConnecting = true" as Connecting
+state "Connected\nroom = activeRoomRef\nlessonId = active lesson\nisConnecting = false" as Connected
+state "Unmounted\nlate join requests are rejected" as Unmounted
+
+[*] --> Idle : authenticated provider mounts
+Idle --> Connecting : joinCall creates candidate Room
+Connecting --> Connected : connect resolves and candidate is still current
+Connecting --> Idle : failure, leaveCall or Disconnected
+Connected --> Idle : leaveCall or Disconnected
+Idle --> Unmounted : authenticated layout unmounts
+Connecting --> Unmounted : unmount and disconnect candidate
+Connected --> Unmounted : unmount and disconnect current Room
+
+note right of Connecting
+A second join is rejected while activeRoomRef is set.
+After cancellation, a late result disconnects its own
+candidate and cannot overwrite a newer session.
+end note
+
+note right of Connected
+Browser tab switches, minimizing and route changes
+leave this state unchanged.
+
+Temporary SDK reconnection is not a separate
+provider state. A fatal Disconnected event
+clears the application session.
+end note
+@enduml
