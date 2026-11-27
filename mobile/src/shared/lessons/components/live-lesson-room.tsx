@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CurrentLesson } from '../api/get-current-lesson';
 import { WorkspaceCard, workspaceStyles as ui } from '@/shared/components/ui/workspace-controls';
 import { LessonVideoCall } from '@/shared/video-call/components/lesson-video-call';
+import { LessonWhiteboard } from '@/shared/whiteboard/components/lesson-whiteboard';
 
 const sections = ['Video', 'Whiteboard', 'Materials'] as const;
 type Section = (typeof sections)[number];
@@ -31,7 +32,9 @@ export function LiveLessonRoom({ lesson, actions }: LiveLessonRoomProps) {
     <View style={[styles.panel, section !== 'Video' && styles.hidden]}>
       <LessonVideoCall lessonId={lesson.lessonId} />
     </View>
-    {section === 'Whiteboard' && <WorkspaceCard title="Whiteboard" detail="The shared whiteboard is not available yet." />}
+    <View style={[styles.panel, section !== 'Whiteboard' && styles.hidden]}>
+      <LessonWhiteboard  lessonId={lesson.lessonId}  key={lesson.lessonId} />
+    </View>     
     {section === 'Materials' && <WorkspaceCard title="Materials" detail="Lesson materials are not available in this room yet." />}
     <WorkspaceCard title="Lesson participants" detail={`Tutor: ${tutorName || 'Tutor'} · Student: ${lesson.studentDisplayName}`} />
     {actions}

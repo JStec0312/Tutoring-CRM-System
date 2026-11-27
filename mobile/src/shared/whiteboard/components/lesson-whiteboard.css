@@ -1,0 +1,70 @@
+.lesson-whiteboard-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: #292929;
+  overflow: hidden;
+}
+
+.lesson-whiteboard-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.lesson-whiteboard-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.lesson-whiteboard-dialog::backdrop {
+  background: #fff;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.lesson-whiteboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.lesson-whiteboard-header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.lesson-whiteboard-canvas {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lesson-whiteboard-button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: #292929;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lesson-whiteboard-button:hover {
+  background: #f3f3f3;
+}
+
+.lesson-whiteboard-button:focus-visible {
+  outline: 2px solid #292929;
+  outline-offset: 3px;
+}
