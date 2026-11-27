@@ -7,8 +7,10 @@ import {
 } from 'react';
 import type { LessonWhiteboardProps } from '../types/lesson-whiteboard-props';
 
+// eslint-disable-next-line import/no-unresolved -- Metro resolves this conditional CSS export.
 import '@excalidraw/excalidraw/index.css';
 import './lesson-whiteboard.css';
+import { useLessonWhiteboard } from '../hooks/use-lesson-whiteboard';
 
 const Excalidraw = lazy(async () => {
   const module = await import('@excalidraw/excalidraw');
@@ -16,7 +18,7 @@ const Excalidraw = lazy(async () => {
   return { default: module.Excalidraw };
 });
 
-export function LessonWhiteboard({lessonId}: LessonWhiteboardProps) {
+export function LessonWhiteboard({ lessonId }: LessonWhiteboardProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [hasOpened, setHasOpened] = useState(false);
@@ -63,12 +65,60 @@ export function LessonWhiteboard({lessonId}: LessonWhiteboardProps) {
 
         <div className="lesson-whiteboard-canvas">
           {hasOpened && (
-            <Suspense fallback={<p role="status">Loading whiteboard…</p>}>
-              <Excalidraw  name={lessonId} />
-            </Suspense>
+            <WhiteboardContent key={lessonId} lessonId={lessonId} />
           )}
         </div>
       </dialog>
     </>
+  );
+}
+
+function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
+  const query = useLessonWhiteboard(lessonId);
+
+  if (query.isPending) {
+    return <p>Loading whiteboard…</p>;
+  }
+
+  if (!query.data) {
+    return (
+      <div>
+        <p role="alert">Could not load the whiteboard.</p>
+
+        <button
+          type="button"
+          className="lesson-whiteboard-button"
+          disabled={query.isFetching}
+          onClick={() => {
+            void query.refetch();
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="lesson-whiteboard-content">
+      {query.isRefetchError && (
+        <p role="status">
+          Could not refresh the whiteboard. Your current drawing is still open.
+        </p>
+      )}
+
+      <div className="lesson-whiteboard-editor">
+        <Suspense fallback={<p>Loading editor…</p>}>
+          <Excalidraw
+            name={lessonId}
+            initialData={{
+              ...query.data.scene,
+              scrollToContent: true,
+            }}
+            viewModeEnabled={!query.data.canEdit}
+          />
+        </Suspense>
+      </div>
+    </div>
   );
 }

@@ -12,29 +12,21 @@ import { tutorName } from '../../tutors/api/agreements';
 import { getStudentCalendar } from '../api/get-student-calendar';
 
 const modes = ['Day', 'Week', 'Month'] as const;
+type CalendarMode = (typeof modes)[number];
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: '2-digit' });
 
 export function StudentCalendarScreen() {
   const router = useRouter();
   const compact = useWindowDimensions().width < 900;
   const [date, setDate] = useState(() => startOfDay(new Date()));
-  const [mode, setMode] = useState<(typeof modes)[number]>('Week');
+  const [mode, setMode] = useState<CalendarMode>('Week');
   const [agreementId, setAgreementId] = useState('');
   const agreements = useStudentAgreements();
-  let start = date;
-  let dayCount = 1;
-  if (mode === 'Week') {
-    start = startOfWeek(date);
-    dayCount = 7;
-  } else if (mode === 'Month') {
-    start = startOfWeek(new Date(date.getFullYear(), date.getMonth(), 1));
-    dayCount = 42;
-  }
-  const startTime = start.getTime();
+  const { start, dayCount } = getCalendarRange(date, mode);
   const load = useCallback((api: ApiClient, signal: AbortSignal) => {
-    const from = new Date(startTime);
-    return getStudentCalendar(api, from, addDays(from, dayCount), signal);
-  }, [startTime, dayCount]);
+    const { start, dayCount } = getCalendarRange(date, mode);
+    return getStudentCalendar(api, start, addDays(start, dayCount), signal);
+  }, [date, mode]);
   const query = useWorkspaceQuery(load);
   const calendarLessons = query.data;
   const days = Array.from({ length: dayCount }, (_, index) => addDays(start, index));
@@ -94,6 +86,19 @@ export function StudentCalendarScreen() {
     </View>}
     <View style={studentStyles.notice}><Text style={studentStyles.noticeText}>Open a lesson to see details or cancel it with a reason.</Text></View>
   </StudentPage>;
+}
+
+function getCalendarRange(date: Date, mode: CalendarMode) {
+  if (mode === 'Week') {
+    return { start: startOfWeek(date), dayCount: 7 };
+  }
+
+  if (mode === 'Month') {
+    const firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
+    return { start: startOfWeek(firstDay), dayCount: 42 };
+  }
+
+  return { start: date, dayCount: 1 };
 }
 
 const styles = StyleSheet.create({

@@ -68,3 +68,15 @@
   outline: 2px solid #292929;
   outline-offset: 3px;
 }
+
+.lesson-whiteboard-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.lesson-whiteboard-editor {
+  flex: 1;
+  min-height: 0;
+}
