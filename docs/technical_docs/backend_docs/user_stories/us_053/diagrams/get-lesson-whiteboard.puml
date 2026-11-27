@@ -1,0 +1,28 @@
+@startuml
+title US-053 — Read lesson whiteboard
+actor "Tutor / Student" as User
+participant "GetLessonWhiteboardController" as Controller
+participant "GetLessonWhiteboardHandler" as Handler
+database "SQL Server" as DB
+
+User -> Controller: GET /api/lessons/{lessonId}/whiteboard
+Controller -> Controller: Validate role and account subject
+Controller -> Handler: Query(accountId, lessonId, metadata)
+Handler -> DB: Read lesson scoped to participant
+DB --> Handler: Lesson or missing
+alt Missing or inaccessible lesson
+    Handler --> Controller: Lessons.NotFoundForUser
+    Controller --> User: 404 ProblemDetails
+else Authorized participant
+    Handler -> DB: Read saved whiteboard by lessonId
+    DB --> Handler: Saved scene or no record
+    Handler -> Handler: Use empty scene if absent\ncanEdit = lesson.Status == InProgress
+    Handler --> Controller: Scene, version, canEdit, updatedAtUtc
+    Controller --> User: 200 OK (Cache-Control: no-store)
+end
+
+note over Handler, DB
+GET never creates or updates a whiteboard.
+24-hour expiration and deletion are deferred.
+end note
+@enduml

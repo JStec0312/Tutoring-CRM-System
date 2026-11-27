@@ -171,6 +171,19 @@ package "Lesson Planning" {
     studentProgress: String
   }
 
+  class LessonWhiteboard <<Entity>> {
+    sceneJson: String
+    version: Long
+    updatedAtUtc: DateTimeOffset
+  }
+
+  note right of LessonWhiteboard
+    Editable while the lesson is InProgress.
+    Read-only after the lesson is completed.
+    Planned retention: 24 hours after completion.
+    Automatic cleanup will be implemented later.
+  end note
+
   class TimeSlot <<Value Object>> {
     startsAt: DateTime
     endsAt: DateTime
@@ -201,6 +214,7 @@ package "Lesson Planning" {
   Lesson "1" *-- "1" TimeSlot
   Lesson "1" *-- "0..1" CancellationReason
   Lesson "1" *-- "0..1" LessonNote
+  Lesson "1" *-- "0..1" LessonWhiteboard
 
   Lesson "0..*" --> "0..1" UserAccount : cancellation recorded by
   Lesson --> LessonCancellationParty : cancelled by

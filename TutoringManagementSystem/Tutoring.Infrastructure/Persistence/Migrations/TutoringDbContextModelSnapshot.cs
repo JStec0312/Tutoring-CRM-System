@@ -362,6 +362,35 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                     b.ToTable("LessonNotes", (string)null);
                 });
 
+            modelBuilder.Entity("Tutoring.Domain.Lessons.LessonWhiteboard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Id");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LessonId");
+
+                    b.Property<string>("SceneJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId")
+                        .IsUnique();
+
+                    b.ToTable("LessonWhiteboards", (string)null);
+                });
+
             modelBuilder.Entity("Tutoring.Domain.StudentInvitations.StudentInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1149,6 +1178,15 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                     b.HasOne("Tutoring.Domain.Lessons.Lesson", null)
                         .WithOne("Note")
                         .HasForeignKey("Tutoring.Domain.Lessons.LessonNote", "LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tutoring.Domain.Lessons.LessonWhiteboard", b =>
+                {
+                    b.HasOne("Tutoring.Domain.Lessons.Lesson", null)
+                        .WithOne()
+                        .HasForeignKey("Tutoring.Domain.Lessons.LessonWhiteboard", "LessonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
