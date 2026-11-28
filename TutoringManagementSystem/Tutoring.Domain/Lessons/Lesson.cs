@@ -45,6 +45,14 @@ public sealed class Lesson
         CreatedAtUtc = createdAtUtc;
     }
 
+    public void EnsureWhiteboardCanBeEdited()
+    {
+        if (Status != LessonStatus.InProgress)
+        {
+            throw new LessonWhiteboardReadOnlyException();
+        }
+    }
+
     public void Reschedule(TimeSlot newTimeSlot)
     {
         if(Status != LessonStatus.Scheduled)

@@ -1,0 +1,46 @@
+@startuml
+title US-053 — Save lesson whiteboard
+actor "Tutor / Student" as User
+participant "SaveLessonWhiteboardController" as Controller
+participant "SaveLessonWhiteboardHandler" as Handler
+participant "Lesson" as Lesson
+database "SQL Server" as DB
+
+User -> Controller: PUT /api/lessons/{lessonId}/whiteboard\nsceneJson, expectedVersion
+Controller -> Controller: Validate role and account subject
+Controller -> Handler: Command(accountId, lessonId, scene, version)
+Handler -> Handler: Validate scene and expected version
+Handler -> DB: Begin transaction
+Handler -> DB: Read lesson scoped to participant (UPDLOCK)
+DB --> Handler: Lesson or missing
+alt Missing or inaccessible lesson
+    Handler --> Controller: Lessons.NotFoundForUser
+    Controller --> User: 404 ProblemDetails
+else Authorized participant
+    Handler -> Lesson: EnsureWhiteboardCanBeEdited()
+    alt Lesson is not InProgress
+        Lesson --> Handler: Lessons.WhiteboardReadOnly
+        Handler --> Controller: Domain exception
+        Controller --> User: 422 ProblemDetails
+    else Lesson is InProgress
+        Handler -> DB: Read whiteboard
+        DB --> Handler: Scene version or no record (version 0)
+        alt Version differs from expectedVersion
+            Handler --> Controller: Lessons.WhiteboardVersionConflict
+            Controller --> User: 409 ProblemDetails
+        else Version matches
+            Handler -> Handler: Create or update scene\nIncrement version; use server time
+            Handler -> DB: SaveChanges (concurrency checked)
+            Handler -> DB: Commit
+            Handler --> Controller: LessonId, Version, UpdatedAtUtc
+            Controller --> User: 200 OK
+        end
+    end
+end
+
+note over Handler, DB
+Uncommitted changes are rolled back on failure.
+The lesson update lock serializes saves and prevents completion.
+Concurrent write conflicts return 409, without overwriting the winner.
+end note
+@enduml
