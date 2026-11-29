@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Tutoring.Api.Features.Auth.Login;
+using Tutoring.Api.Features.LiveLessons.Whiteboard;
 using Tutoring.Infrastructure.Authentication.Jwt;
 using Tutoring.Infrastructure.Authentication.Passwords;
 using Tutoring.Infrastructure.Authentication.RefreshTokens;
@@ -56,7 +57,25 @@ public static class AuthenticationExtensions
 
                         ClockSkew = TimeSpan.Zero
                     };
-                
+
+                // For the whiteboard hub, the token is passed in the query string.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"].ToString();
+
+                        if (
+                            !string.IsNullOrEmpty(accessToken) &&
+                            context.Request.Path.StartsWithSegments(LessonWhiteboardHub.Route))
+                        {
+                            context.Token = accessToken;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
+
                 // Refresh token options are configured in appsettings.json
             });
             services.Configure<RefreshTokenOptions>(

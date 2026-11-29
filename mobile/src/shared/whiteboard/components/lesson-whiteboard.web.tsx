@@ -1,6 +1,4 @@
 import {
-  lazy,
-  Suspense,
   useId,
   useRef,
   useState,
@@ -11,12 +9,7 @@ import type { LessonWhiteboardProps } from '../types/lesson-whiteboard-props';
 import '@excalidraw/excalidraw/index.css';
 import './lesson-whiteboard.css';
 import { useLessonWhiteboard } from '../hooks/use-lesson-whiteboard';
-
-const Excalidraw = lazy(async () => {
-  const module = await import('@excalidraw/excalidraw');
-
-  return { default: module.Excalidraw };
-});
+import { WhiteboardEditor } from './whiteboard-editor';
 
 export function LessonWhiteboard({ lessonId }: LessonWhiteboardProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -108,17 +101,13 @@ function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
       )}
 
       <div className="lesson-whiteboard-editor">
-        <Suspense fallback={<p>Loading editor…</p>}>
-          <Excalidraw
-            name={lessonId}
-            initialData={{
-              ...query.data.scene,
-              scrollToContent: true,
-            }}
-            viewModeEnabled={!query.data.canEdit}
-          />
-        </Suspense>
-      </div>
+      <WhiteboardEditor
+        lessonId={lessonId}
+        initialScene={query.data.scene}
+        initialVersion={query.data.version}
+        canEdit={query.data.canEdit}
+      />
+    </div>
     </div>
   );
 }

@@ -1,11 +1,16 @@
-import { Excalidraw } from "@excalidraw/excalidraw/index";
-import { Suspense, useRef,  useState } from "react";
-import { WhiteboardEditorProps } from "../types/whiteboard-editor-props";
-import { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import { lazy, Suspense, useRef, useState } from "react";
+import type { WhiteboardEditorProps } from "../types/whiteboard-editor-props";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useSaveLessonWhiteboard } from "../hooks/se-save-lesson-whiteboard";
 import { ApiError } from "@/shared/api/api-error";
 
-function WhiteboardEditor({
+const Excalidraw = lazy(async () => {
+  const module = await import('@excalidraw/excalidraw');
+
+  return { default: module.Excalidraw };
+});
+
+export function WhiteboardEditor({
   lessonId,
   initialScene,
   initialVersion,

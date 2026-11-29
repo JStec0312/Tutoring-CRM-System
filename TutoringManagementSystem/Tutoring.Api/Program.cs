@@ -7,6 +7,7 @@ using Tutoring.Infrastructure;
 using Tutoring.Infrastructure.Persistence;
 using Tutoring.Infrastructure.LiveKit;
 using DotNetEnv;
+using Tutoring.Api.Features.LiveLessons.Whiteboard;
 
 
 Env
@@ -47,7 +48,8 @@ if (builder.Environment.IsDevelopment())
         options.AddPolicy(expoDevelopmentCors, policy =>
             policy.WithOrigins("http://localhost:8081", "http://127.0.0.1:8081")
                 .WithMethods("GET", "POST", "PUT", "DELETE")
-                .WithHeaders("Authorization", "Content-Type")
+                .WithHeaders("Authorization", "Content-Type", 
+                "X-Requested-With", "X-SignalR-User-Agent")
                 .WithExposedHeaders("Content-Disposition")
                 .AllowCredentials()));
 }
@@ -69,6 +71,7 @@ builder.Services.AddMediatR(config =>
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddSignalR();
 
 
 var app = builder.Build();
@@ -88,6 +91,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<LessonWhiteboardHub>(
+    LessonWhiteboardHub.Route,
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+    });
 
 app.Run();
 

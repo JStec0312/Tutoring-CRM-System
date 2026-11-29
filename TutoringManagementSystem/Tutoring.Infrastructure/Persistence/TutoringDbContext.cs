@@ -59,8 +59,7 @@ public sealed class TutoringDbContext
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
     public DbSet<LessonSeries> LessonSeries => Set<LessonSeries>();
 
-    public DbSet<LessonWhiteboard> LessonWhiteboards =>
-    Set<LessonWhiteboard>();
+    public DbSet<LessonWhiteboard> LessonWhiteboards => Set<LessonWhiteboard>();
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {

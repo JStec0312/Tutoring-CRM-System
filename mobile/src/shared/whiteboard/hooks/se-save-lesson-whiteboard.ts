@@ -3,11 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '@/shared/api/api-context';
 import { ApiError } from '@/shared/api/api-error';
 import { useSessionManager } from '@/shared/session/AuthProvider';
+import { SaveLessonWhiteboardRequest } from '../types/save-lesson-whiteboard-request';
+import { saveLessonWhiteboard } from '../api/save-lesson-whiteboard';
 
-import {
-  saveLessonWhiteboard,
-  type SaveLessonWhiteboardRequest,
-} from '../api/save-lesson-whiteboard';
+
 
 export function useSaveLessonWhiteboard(lessonId: string) {
   const api = useApi();
