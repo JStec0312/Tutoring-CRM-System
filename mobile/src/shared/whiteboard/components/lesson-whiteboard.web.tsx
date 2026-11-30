@@ -9,6 +9,7 @@ import type { LessonWhiteboardProps } from '../types/lesson-whiteboard-props';
 import '@excalidraw/excalidraw/index.css';
 import './lesson-whiteboard.css';
 import { useLessonWhiteboard } from '../hooks/use-lesson-whiteboard';
+import { useLessonWhiteboardSync } from '../realtime/use-whiteboard-sync';
 import { WhiteboardEditor } from './whiteboard-editor';
 
 export function LessonWhiteboard({ lessonId }: LessonWhiteboardProps) {
@@ -68,6 +69,7 @@ export function LessonWhiteboard({ lessonId }: LessonWhiteboardProps) {
 
 function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
   const query = useLessonWhiteboard(lessonId);
+  const { connectionStatus, reconnect } = useLessonWhiteboardSync(lessonId);
 
   if (query.isPending) {
     return <p>Loading whiteboard…</p>;
@@ -100,14 +102,34 @@ function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
         </p>
       )}
 
+      <p role="status">
+        {connectionStatus === 'connecting' && 'Connecting to the whiteboard…'}
+        {connectionStatus === 'connected' && 'Connected to the whiteboard.'}
+        {connectionStatus === 'reconnecting' &&
+          'Connection interrupted. Reconnecting…'}
+      </p>
+
+      {connectionStatus === 'error' && (
+        <div>
+          <p role="alert">Could not connect to the whiteboard.</p>
+          <button
+            type="button"
+            className="lesson-whiteboard-button"
+            onClick={reconnect}
+          >
+            Reconnect
+          </button>
+        </div>
+      )}
+
       <div className="lesson-whiteboard-editor">
-      <WhiteboardEditor
-        lessonId={lessonId}
-        initialScene={query.data.scene}
-        initialVersion={query.data.version}
-        canEdit={query.data.canEdit}
-      />
-    </div>
+        <WhiteboardEditor
+          lessonId={lessonId}
+          initialScene={query.data.scene}
+          initialVersion={query.data.version}
+          canEdit={query.data.canEdit}
+        />
+      </div>
     </div>
   );
 }

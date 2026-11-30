@@ -13,6 +13,13 @@ vi.mock('@/shared/session/AuthProvider', () => ({
   useSessionManager: () => ({ getGeneration: () => 0 }),
 }));
 
+vi.mock('@/shared/whiteboard/realtime/use-whiteboard-sync', () => ({
+  useLessonWhiteboardSync: () => ({
+    connectionStatus: 'connected',
+    reconnect: vi.fn(),
+  }),
+}));
+
 vi.mock('@excalidraw/excalidraw', () => ({
   Excalidraw: ({ initialData, viewModeEnabled }: {
     initialData: { elements: { text: string }[] };
@@ -55,6 +62,7 @@ it('loads the saved scene on opening, applies read-only mode and preserves the e
   expect(get).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Open whiteboard' }));
   await screen.findByText('Saved lesson work');
+  expect(screen.getByText('Connected to the whiteboard.')).toBeTruthy();
   expect(get).toHaveBeenCalledWith('/api/lessons/lesson-1/whiteboard', {
     signal: expect.any(AbortSignal),
   });
