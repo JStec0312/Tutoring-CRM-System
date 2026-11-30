@@ -1,7 +1,7 @@
 import { WhiteboardScene } from "../types/whiteboard-scene";
 import { LessonWhiteboardResponse } from "../types/lesson-whiteboard-response";
 import { ApiClient } from "@/shared/api/api-client";
-function parseScene(sceneJson: string): WhiteboardScene {
+export function parseScene(sceneJson: string): WhiteboardScene {
   const scene: unknown = JSON.parse(sceneJson);
 
   if (

@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { parseScene } from '../api/get-lesson-whiteboard';
+import type { LessonWhiteboardResponse } from '../types/lesson-whiteboard-response';
 
 import {
   useAuth,
@@ -17,6 +20,10 @@ type ConnectionStatus =
 // Returns the current connection status and a function to manually trigger reconnection.
 export function useLessonWhiteboardSync(lessonId: string) {
   const session = useSessionManager();
+  const queryClient = useQueryClient();
+  const [latestUpdate, setLatestUpdate] = useState<
+    (Omit<LessonWhiteboardResponse, 'canEdit'> & { scene: ReturnType<typeof parseScene> }) | null
+  >(null);
   const { isAuthenticated } = useAuth();
 
   const generation = session.getGeneration();
@@ -32,6 +39,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
     }
 
     let disposed = false;
+    setLatestUpdate(null);
 
     const connection = createWhiteboardConnection(session);
 
@@ -41,6 +49,14 @@ export function useLessonWhiteboardSync(lessonId: string) {
       }
 
       await connection.invoke('JoinLesson', lessonId);
+      if (disposed || session.getGeneration() !== generation) {
+        return;
+      }
+      // Subscribe before joining, then fetch to recover missed updates.
+      await queryClient.invalidateQueries({
+        queryKey: ['lessons', 'whiteboard', generation, lessonId],
+        exact: true,
+      });
 
       if (!disposed) {
         setConnectionStatus('connected');
@@ -91,6 +107,23 @@ export function useLessonWhiteboardSync(lessonId: string) {
       }
     });
 
+    connection.on('WhiteboardUpdated', (update: Omit<LessonWhiteboardResponse, 'canEdit'>) => {
+      if (disposed || session.getGeneration() !== generation || update.lessonId !== lessonId) {
+        return;
+      }
+      try {
+        const scene = parseScene(update.sceneJson);
+        setLatestUpdate((current) => {
+          if (current && current.version >= update.version) {
+            return current;
+          }
+          return { ...update, scene };
+        });
+      } catch {
+        void handleConnectionFailure();
+      }
+    });
+
     void startConnection();
 
     return () => {
@@ -99,6 +132,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
     };
   }, [
     session,
+    queryClient,
     isAuthenticated,
     generation,
     lessonId,
@@ -112,5 +146,6 @@ export function useLessonWhiteboardSync(lessonId: string) {
   return {
     connectionStatus,
     reconnect,
+    latestUpdate,
   };
 }

@@ -69,7 +69,7 @@ export function LessonWhiteboard({ lessonId }: LessonWhiteboardProps) {
 
 function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
   const query = useLessonWhiteboard(lessonId);
-  const { connectionStatus, reconnect } = useLessonWhiteboardSync(lessonId);
+  const { connectionStatus, reconnect, latestUpdate } = useLessonWhiteboardSync(lessonId);
 
   if (query.isPending) {
     return <p>Loading whiteboard…</p>;
@@ -92,6 +92,19 @@ function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
         </button>
       </div>
     );
+  }
+
+  let serverState = query.data;
+  if (latestUpdate && latestUpdate.version > serverState.version) {
+    serverState = { ...serverState, ...latestUpdate };
+  }
+
+  async function refreshScene() {
+    const result = await query.refetch();
+    if (result.error || !result.data) {
+      throw result.error ?? new Error('Could not refresh the whiteboard.');
+    }
+    return result.data;
   }
 
   return (
@@ -125,8 +138,9 @@ function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
       <div className="lesson-whiteboard-editor">
         <WhiteboardEditor
           lessonId={lessonId}
-          initialScene={query.data.scene}
-          initialVersion={query.data.version}
+          initialScene={serverState.scene}
+          initialVersion={serverState.version}
+          refreshScene={refreshScene}
           canEdit={query.data.canEdit}
         />
       </div>
