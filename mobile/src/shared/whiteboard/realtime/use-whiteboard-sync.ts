@@ -22,7 +22,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
   const session = useSessionManager();
   const queryClient = useQueryClient();
   const [latestUpdate, setLatestUpdate] = useState<
-    (Omit<LessonWhiteboardResponse, 'canEdit'> & { scene: ReturnType<typeof parseScene> }) | null
+    (Omit<LessonWhiteboardResponse, 'canEdit'> & { scene: ReturnType<typeof parseScene>; generation: number }) | null
   >(null);
   const { isAuthenticated } = useAuth();
 
@@ -39,7 +39,6 @@ export function useLessonWhiteboardSync(lessonId: string) {
     }
 
     let disposed = false;
-    setLatestUpdate(null);
 
     const connection = createWhiteboardConnection(session);
 
@@ -114,10 +113,10 @@ export function useLessonWhiteboardSync(lessonId: string) {
       try {
         const scene = parseScene(update.sceneJson);
         setLatestUpdate((current) => {
-          if (current && current.version >= update.version) {
+          if (current && current.generation === generation && current.lessonId === lessonId && current.version >= update.version) {
             return current;
           }
-          return { ...update, scene };
+          return { ...update, scene, generation };
         });
       } catch {
         void handleConnectionFailure();
@@ -143,9 +142,14 @@ export function useLessonWhiteboardSync(lessonId: string) {
     setConnectionAttempt((currentAttempt) => currentAttempt + 1);
   }
 
+  let currentUpdate = latestUpdate;
+  if (!isAuthenticated || currentUpdate?.generation !== generation || currentUpdate?.lessonId !== lessonId) {
+    currentUpdate = null;
+  }
+
   return {
     connectionStatus,
     reconnect,
-    latestUpdate,
+    latestUpdate: currentUpdate,
   };
 }

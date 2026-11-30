@@ -1,4 +1,7 @@
 using System.Net;
+using System.Net.WebSockets;
+using System.Text;
+using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -58,6 +61,73 @@ public sealed class SaveLessonWhiteboardTests(IntegrationTestFixture fixture)
         var shared = (await read.Content.ReadFromJsonAsync<GetLessonWhiteboardResponse>())!;
         Assert.Equal(SecondScene, shared.SceneJson);
         Assert.Equal(2L, shared.Version);
+    }
+
+    [Fact]
+    public async Task SavedScene_IsBroadcastToJoinedParticipants_AndConflictIsNotBroadcast()
+    {
+        var context = await CreateContextAsync();
+        using var factory = Fixture.WithTimeProvider(new FixedTimeProvider(Now));
+        using var client = factory.CreateClient();
+        using var socket = await JoinWhiteboardAsync(factory, context.StudentToken, context.LessonId);
+
+        using var saved = await SaveAsync(client, context.LessonId, context.TutorToken, FirstScene, 0);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        var notification = await ReceiveHubMessageAsync(socket);
+        Assert.Equal("WhiteboardUpdated", notification.GetProperty("target").GetString());
+        var update = notification.GetProperty("arguments")[0];
+        Assert.Equal(context.LessonId, update.GetProperty("lessonId").GetGuid());
+        Assert.Equal(FirstScene, update.GetProperty("sceneJson").GetString());
+        Assert.Equal(1, update.GetProperty("version").GetInt64());
+        Assert.Equal(FirstScene, (await ReadSavedAsync()).SceneJson);
+
+        using var rejected = await SaveAsync(client, context.LessonId, context.TutorToken, SecondScene, 0);
+        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await socket.ReceiveAsync(new byte[4096].AsMemory(), timeout.Token));
+    }
+
+    private static async Task<WebSocket> JoinWhiteboardAsync(
+        WebApplicationFactory<Program> factory, string token, Guid lessonId)
+    {
+        var client = factory.Server.CreateWebSocketClient();
+        client.ConfigureRequest = request => request.Headers.Authorization = $"Bearer {token}";
+        var socket = await client.ConnectAsync(new Uri("ws://localhost/api/hubs/lesson-whiteboard"), CancellationToken.None);
+        await SendHubMessageAsync(socket, """{"protocol":"json","version":1}""");
+        await ReceiveHubMessageAsync(socket);
+        await SendHubMessageAsync(socket, JsonSerializer.Serialize(new
+        {
+            type = 1,
+            invocationId = "join",
+            target = "JoinLesson",
+            arguments = new object[] { lessonId }
+        }));
+        var joined = await ReceiveHubMessageAsync(socket);
+        Assert.Equal(3, joined.GetProperty("type").GetInt32());
+        Assert.False(joined.TryGetProperty("error", out _));
+        return socket;
+    }
+
+    private static async Task SendHubMessageAsync(WebSocket socket, string message)
+    {
+        var bytes = Encoding.UTF8.GetBytes(message + "\u001e");
+        await socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, true, CancellationToken.None);
+    }
+
+    private static async Task<JsonElement> ReceiveHubMessageAsync(WebSocket socket)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var stream = new MemoryStream();
+        var buffer = new byte[4096];
+        ValueWebSocketReceiveResult result;
+        do
+        {
+            result = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
+            stream.Write(buffer, 0, result.Count);
+        } while (!result.EndOfMessage);
+        var json = Encoding.UTF8.GetString(stream.ToArray()).TrimEnd('\u001e');
+        return JsonDocument.Parse(json).RootElement.Clone();
     }
 
     [Fact]

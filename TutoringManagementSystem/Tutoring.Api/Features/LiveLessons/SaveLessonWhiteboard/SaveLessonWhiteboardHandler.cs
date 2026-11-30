@@ -1,4 +1,6 @@
 using MediatR;
+using Microsoft.AspNetCore.SignalR;
+using Tutoring.Api.Features.LiveLessons.Whiteboard;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Tutoring.Api.Features.Common.Authorization;
@@ -11,6 +13,7 @@ namespace Tutoring.Api.Features.LiveLessons.SaveLessonWhiteboard;
 public sealed class SaveLessonWhiteboardHandler(
     TutoringDbContext db,
     TimeProvider timeProvider,
+    IHubContext<LessonWhiteboardHub> hubContext,
     ILogger<SaveLessonWhiteboardHandler> logger)
     : IRequestHandler<SaveLessonWhiteboardCommand, SaveLessonWhiteboardResponse>
 {
@@ -62,6 +65,25 @@ public sealed class SaveLessonWhiteboardHandler(
             whiteboard.UpdateScene(request.SceneJson!, nowUtc);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+
+            // Persistence succeeded. A delivery failure must not turn it into a failed save.
+            using var notificationTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try
+            {
+                await hubContext.Clients
+                    .Group(LessonWhiteboardHub.GroupName(request.LessonId))
+                    .SendAsync("WhiteboardUpdated", new WhiteboardUpdatedEvent(
+                        request.LessonId,
+                        whiteboard.SceneJson,
+                        whiteboard.Version,
+                        whiteboard.UpdatedAtUtc), notificationTimeout.Token);
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception,
+                    "Could not broadcast whiteboard update. LessonId: {LessonId}, Version: {Version}",
+                    request.LessonId, whiteboard.Version);
+            }
 
             logger.LogInformation(
                 "Lesson whiteboard saved. LessonId: {LessonId}, AccountId: {AccountId}, Version: {Version}, RequestMetadata: {RequestMetadata}",

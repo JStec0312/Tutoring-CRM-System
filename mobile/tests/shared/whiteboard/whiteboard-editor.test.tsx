@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ExcalidrawProps } from '@excalidraw/excalidraw/types';
+import { ApiError } from '@/shared/api/api-error';
 import { WhiteboardEditor } from '@/shared/whiteboard/components/whiteboard-editor';
 
 const state = vi.hoisted(() => ({
@@ -15,7 +16,15 @@ vi.mock('@/shared/whiteboard/hooks/se-save-lesson-whiteboard', () => ({
   useSaveLessonWhiteboard: () => ({ mutateAsync: state.mutateAsync }),
 }));
 
+vi.mock('@/shared/whiteboard/realtime/merge-whiteboard-scenes', () => ({
+  mergeWhiteboardScenes: (local: { elements: { id: string }[] }, remote: { elements: { id: string }[] }) => ({
+    elements: [...new Map([...remote.elements, ...local.elements].map(element => [element.id, element])).values()],
+    files: {},
+  }),
+}));
+
 vi.mock('@excalidraw/excalidraw', () => ({
+  CaptureUpdateAction: { NEVER: 'NEVER' },
   Excalidraw: (props: ExcalidrawProps) => {
     state.props = props;
     const { excalidrawAPI } = props;
@@ -23,6 +32,8 @@ vi.mock('@excalidraw/excalidraw', () => ({
       excalidrawAPI?.({
         getSceneElementsIncludingDeleted: () => state.elements,
         getFiles: () => ({}),
+        addFiles: vi.fn(),
+        updateScene: ({ elements }: { elements: { id: string }[] }) => { state.elements = elements; },
       } as unknown as Parameters<NonNullable<ExcalidrawProps['excalidrawAPI']>>[0]);
     }, [excalidrawAPI]);
     return <div data-testid="drawing" />;
@@ -126,4 +137,59 @@ it('discards queued work when the editor unmounts', async () => {
   view.unmount();
   await act(async () => { finish({ version: 4 }); });
   expect(state.mutateAsync).toHaveBeenCalledTimes(1);
+});
+
+it('merges remote updates without saving them back and ignores older snapshots', async () => {
+  const view = await open();
+  state.elements = [{ id: 'local' }];
+  view.rerender(<WhiteboardEditor lessonId="lesson-1" initialVersion={5} canEdit
+    initialScene={{ elements: [{ id: 'remote' }] as never, files: {} }} />);
+  expect(state.elements.map(element => element.id)).toEqual(['remote', 'local']);
+  expect(state.mutateAsync).not.toHaveBeenCalled();
+  view.rerender(<WhiteboardEditor lessonId="lesson-1" initialVersion={4} canEdit
+    initialScene={{ elements: [{ id: 'stale' }] as never, files: {} }} />);
+  expect(state.elements.map(element => element.id)).not.toContain('stale');
+});
+
+it('defers remote rendering while drawing and includes it in the completed save', async () => {
+  const view = await open();
+  act(() => { pointerDown(); state.elements = [{ id: 'local' }]; });
+  view.rerender(<WhiteboardEditor lessonId="lesson-1" initialVersion={5} canEdit
+    initialScene={{ elements: [{ id: 'remote' }] as never, files: {} }} />);
+  expect(state.elements).toEqual([{ id: 'local' }]);
+  await act(async () => { pointerUp(); });
+  const request = state.mutateAsync.mock.calls[0][0];
+  expect(request.expectedVersion).toBe(5);
+  expect(JSON.parse(request.sceneJson).elements).toEqual([{ id: 'remote' }, { id: 'local' }]);
+});
+
+it('refreshes and retries a version conflict with merged completed strokes', async () => {
+  state.mutateAsync.mockRejectedValueOnce(new ApiError(409, 'Lessons.WhiteboardVersionConflict'));
+  const refreshScene = vi.fn().mockResolvedValue({
+    version: 5, canEdit: true, scene: { elements: [{ id: 'remote' }], files: {} },
+  });
+  render(<WhiteboardEditor lessonId="lesson-1" initialScene={{ elements: [], files: {} }}
+    initialVersion={3} canEdit refreshScene={refreshScene} />);
+  await screen.findByTestId('drawing');
+  await act(async () => {});
+  await stroke('local');
+  expect(refreshScene).toHaveBeenCalledTimes(1);
+  expect(state.mutateAsync).toHaveBeenCalledTimes(2);
+  expect(state.mutateAsync.mock.calls[1][0].expectedVersion).toBe(5);
+  expect(JSON.parse(state.mutateAsync.mock.calls[1][0].sceneJson).elements)
+    .toEqual([{ id: 'remote' }, { id: 'local' }]);
+});
+
+it('bounds conflict retries instead of looping forever', async () => {
+  state.mutateAsync.mockRejectedValue(new ApiError(409, 'Lessons.WhiteboardVersionConflict'));
+  const refreshScene = vi.fn().mockResolvedValue({
+    version: 5, canEdit: true, scene: { elements: [], files: {} },
+  });
+  render(<WhiteboardEditor lessonId="lesson-1" initialScene={{ elements: [], files: {} }}
+    initialVersion={3} canEdit refreshScene={refreshScene} />);
+  await screen.findByTestId('drawing');
+  await act(async () => {});
+  await stroke('local');
+  expect(state.mutateAsync).toHaveBeenCalledTimes(3);
+  expect(refreshScene).toHaveBeenCalledTimes(2);
 });
