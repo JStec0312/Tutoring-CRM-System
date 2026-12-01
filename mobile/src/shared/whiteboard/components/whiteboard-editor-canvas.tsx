@@ -15,10 +15,29 @@ export function WhiteboardEditorCanvas({
   initialVersion,
   canEdit,
   refreshScene,
+  collaborators, moveCursor, hideCursor,
 }: WhiteboardEditorProps) {
   const [scene] = useState(initialScene);
   const [editorApi, setEditorApi] =
     useState<ExcalidrawImperativeAPI | null>(null);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (editorApi && collaborators) editorApi.updateScene({ collaborators });
+  }, [editorApi, collaborators]);
+
+  useEffect(() => {
+    if (!hideCursor) return;
+    const dialog = containerRef.current?.closest('dialog');
+    dialog?.addEventListener('close', hideCursor);
+    window.addEventListener('blur', hideCursor);
+    return () => {
+      dialog?.removeEventListener('close', hideCursor);
+      window.removeEventListener('blur', hideCursor);
+      hideCursor();
+    };
+  }, [hideCursor]);
 
   const serverRef = useRef({ scene: initialScene, version: initialVersion });
   const pointerDownRef = useRef(false);
@@ -288,10 +307,14 @@ export function WhiteboardEditorCanvas({
       <div
         className="lesson-whiteboard-editor"
         onKeyDownCapture={handleEditorKeyDown}
+        ref={containerRef}
+        onPointerLeave={hideCursor}
+        onPointerCancel={hideCursor}
         onDoubleClickCapture={handleEditorDoubleClick}
       >
           <Excalidraw
             onPaste={handlePaste}
+            onPointerUpdate={({ pointer }) => moveCursor?.(pointer.x, pointer.y)}
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
             name={lessonId}

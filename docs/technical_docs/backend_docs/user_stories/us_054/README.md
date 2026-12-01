@@ -12,13 +12,13 @@ The client subscribes before connecting, joins the authorized lesson group and r
 
 Before every save, the completed local snapshot is merged with the newest known server snapshot. A version conflict causes a fresh GET and at most two automatic retries with merged elements. An older HTTP response cannot roll back a newer event version. Other failures pause autosave, preserve the open editor and allow an explicit retry. The backend still enforces participant access, an in-progress lesson, scene validation and optimistic concurrency. Concurrent edits of the same element use Excalidraw's deterministic resolution; both intentions are not necessarily retained.
 
-Minimizing the dialog preserves the editor and connection. Leaving the screen discards queued work; an already-sent request may still complete. There is no durable offline queue, guaranteed notification delivery, or live pointer/stroke preview.
+Minimizing the dialog preserves the editor and connection. Leaving the screen discards queued work; an already-sent request may still complete. There is no durable offline queue, guaranteed notification delivery, or live stroke preview.
 
 ## Cursor events (backend)
 
 After a successful `JoinLesson`, call `MoveCursor(x, y)` with finite scene coordinates or `HideCursor()`. Only peers in the joined lesson receive `CursorMoved({ participantId, x, y })` and `CursorHidden(participantId)`. Disconnect also sends `CursorHidden`. The ID identifies the connection. Rejoin after reconnecting.
 
-Moving or hiding before joining fails with `Lessons.WhiteboardNotJoined`. Switching lessons on the same connection fails with `Lessons.WhiteboardAlreadyJoined`. Cursor presence is available to authorized viewers, is transient and does not change the stored scene version. Web rendering is pending.
+Moving or hiding before joining fails with `Lessons.WhiteboardNotJoined`. Switching lessons on the same connection fails with `Lessons.WhiteboardAlreadyJoined`. Cursor presence is available to authorized viewers, is transient and does not change the stored scene version. The web editor sends the latest scene coordinates at the interval configured in the frontend (EXPO_PUBLIC_WHITEBOARD_CURSOR_INTERVAL_MS, default 300 ms) and renders remote pointers via Excalidraw collaborators. Leaving or minimizing the board hides the pointer.
 
 ## Sequence
 

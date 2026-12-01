@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   connection: {
     start: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
+    send: vi.fn().mockResolvedValue(undefined),
     invoke: vi.fn().mockResolvedValue(undefined),
     on: vi.fn(), onreconnecting: vi.fn(), onreconnected: vi.fn(), onclose: vi.fn(),
   },
@@ -59,4 +60,36 @@ it('stops the connection and ignores callbacks after unmount', async () => {
   act(() => { receive(update(5)); });
   expect(result.current.latestUpdate).toBeNull();
   expect(state.connection.stop).toHaveBeenCalledTimes(1);
+});
+
+it('sends the latest scene position, cancels pending moves on hide and clears peers on reconnect', async () => {
+  vi.stubEnv('EXPO_PUBLIC_WHITEBOARD_CURSOR_INTERVAL_MS', '750');
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(() => useLessonWhiteboardSync('lesson-1'));
+    await act(async () => {});
+    result.current.moveCursor(1, 2);
+    result.current.moveCursor(-8, 0);
+    vi.advanceTimersByTime(749);
+    expect(state.connection.send).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(state.connection.send.mock.calls).toEqual([['MoveCursor', -8, 0]]);
+    result.current.moveCursor(3, 4);
+    result.current.hideCursor();
+    vi.advanceTimersByTime(750);
+    expect(state.connection.send.mock.calls[1]).toEqual(['HideCursor']);
+    expect(state.connection.send).toHaveBeenCalledTimes(2);
+
+    const events = new Map(state.connection.on.mock.calls.map(([name, handler]) => [name, handler]));
+    act(() => events.get('CursorMoved')({ participantId: 'peer', x: -3, y: 6 }));
+    expect([...result.current.collaborators.values()][0].pointer).toEqual({ x: -3, y: 6, tool: 'pointer' });
+    act(() => events.get('CursorHidden')('peer'));
+    expect(result.current.collaborators.size).toBe(0);
+    act(() => events.get('CursorMoved')({ participantId: 'peer', x: 1, y: 1 }));
+    act(() => state.connection.onreconnecting.mock.calls[0][0]());
+    expect(result.current.collaborators.size).toBe(0);
+  } finally {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  }
 });

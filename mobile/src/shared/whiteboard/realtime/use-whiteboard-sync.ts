@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import type { Collaborator, SocketId } from "@excalidraw/excalidraw/types";
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { parseScene } from '../api/get-lesson-whiteboard';
 import type { LessonWhiteboardResponse } from '../types/lesson-whiteboard-response';
@@ -31,6 +32,14 @@ export function useLessonWhiteboardSync(lessonId: string) {
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>('connecting');
 
+  const [collaborators, setCollaborators] = useState(new Map<SocketId, Collaborator>());
+  const cursorSender = useRef<{
+    move: (x: number, y: number) => void;
+    hide: () => void;
+  } | null>(null);
+  const moveCursor = useCallback((x: number, y: number) => cursorSender.current?.move(x, y), []);
+  const hideCursor = useCallback(() => cursorSender.current?.hide(), []);
+
   const [connectionAttempt, setConnectionAttempt] = useState(0);
 
   useEffect(() => {
@@ -42,6 +51,43 @@ export function useLessonWhiteboardSync(lessonId: string) {
 
     const connection = createWhiteboardConnection(session);
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let latestPoint = { x: 0, y: 0 };
+    let cursorVisible = false;
+
+    function clearCursors() {
+      clearTimeout(timer);
+      timer = undefined;
+      cursorVisible = false;
+      cursorSender.current = null;
+      setCollaborators(new Map());
+    }
+
+    const configuredInterval = Number(process.env.EXPO_PUBLIC_WHITEBOARD_CURSOR_INTERVAL_MS);
+    let intervalMs = 1000;
+    if (Number.isInteger(configuredInterval) && configuredInterval > 0 && configuredInterval <= 2147483647) {
+      intervalMs = configuredInterval;
+    }
+
+    function move(x: number, y: number) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      latestPoint = { x, y };
+      if (timer !== undefined) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        cursorVisible = true;
+        void connection.send('MoveCursor', latestPoint.x, latestPoint.y).catch(() => {});
+      }, intervalMs);
+    }
+
+    function hide() {
+      clearTimeout(timer);
+      timer = undefined;
+      if (!cursorVisible) return;
+      cursorVisible = false;
+      void connection.send('HideCursor').catch(() => {});
+    }
+
     async function joinLesson() {
       if (disposed) {
         return;
@@ -51,6 +97,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
       if (disposed || session.getGeneration() !== generation) {
         return;
       }
+      cursorSender.current = { move, hide };
       // Subscribe before joining, then fetch to recover missed updates.
       await queryClient.invalidateQueries({
         queryKey: ['lessons', 'whiteboard', generation, lessonId],
@@ -75,6 +122,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
         return;
       }
 
+      clearCursors();
       setConnectionStatus('error');
       await stopConnection();
     }
@@ -92,6 +140,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
 
     connection.onreconnecting(() => {
       if (!disposed) {
+        clearCursors();
         setConnectionStatus('reconnecting');
       }
     });
@@ -102,6 +151,7 @@ export function useLessonWhiteboardSync(lessonId: string) {
 
     connection.onclose(() => {
       if (!disposed) {
+        clearCursors();
         setConnectionStatus('error');
       }
     });
@@ -123,10 +173,30 @@ export function useLessonWhiteboardSync(lessonId: string) {
       }
     });
 
+    connection.on('CursorMoved', (cursor: { participantId: SocketId; x: number; y: number }) => {
+      if (disposed || session.getGeneration() !== generation) return;
+      setCollaborators(previous => {
+        const next = new Map(previous);
+        next.set(cursor.participantId, { pointer: { x: cursor.x, y: cursor.y, tool: 'pointer' } });
+        return next;
+      });
+    });
+
+    connection.on('CursorHidden', (participantId: SocketId) => {
+      if (disposed || session.getGeneration() !== generation) return;
+      setCollaborators(previous => {
+        if (!previous.has(participantId)) return previous;
+        const next = new Map(previous);
+        next.delete(participantId);
+        return next;
+      });
+    });
+
     void startConnection();
 
     return () => {
       disposed = true;
+      clearCursors();
       void stopConnection();
     };
   }, [
@@ -151,5 +221,6 @@ export function useLessonWhiteboardSync(lessonId: string) {
     connectionStatus,
     reconnect,
     latestUpdate: currentUpdate,
+    collaborators, moveCursor, hideCursor,
   };
 }

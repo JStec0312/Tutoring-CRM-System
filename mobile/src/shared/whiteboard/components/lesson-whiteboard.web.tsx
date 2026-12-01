@@ -69,7 +69,7 @@ export function LessonWhiteboard({ lessonId }: LessonWhiteboardProps) {
 
 function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
   const query = useLessonWhiteboard(lessonId);
-  const { connectionStatus, reconnect, latestUpdate } = useLessonWhiteboardSync(lessonId);
+  const { connectionStatus, reconnect, latestUpdate, collaborators, moveCursor, hideCursor } = useLessonWhiteboardSync(lessonId);
 
   if (query.isPending) {
     return <p>Loading whiteboard…</p>;
@@ -138,6 +138,9 @@ function WhiteboardContent({ lessonId }: LessonWhiteboardProps) {
       <div className="lesson-whiteboard-editor">
         <WhiteboardEditor
           lessonId={lessonId}
+          collaborators={collaborators}
+          moveCursor={moveCursor}
+          hideCursor={hideCursor}
           initialScene={serverState.scene}
           initialVersion={serverState.version}
           refreshScene={refreshScene}
