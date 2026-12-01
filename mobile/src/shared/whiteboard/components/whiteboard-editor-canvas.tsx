@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import type { WhiteboardEditorProps } from "../types/whiteboard-editor-props";
 import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { useSaveLessonWhiteboard } from "../hooks/se-save-lesson-whiteboard";
@@ -178,7 +179,7 @@ export function WhiteboardEditorCanvas({
   const handlePointerDown: ExcalidrawProps['onPointerDown'] = (activeTool) => {
     pointerDownRef.current = true;
     sceneBeforeDrawingRef.current = null;
-    if (!canEdit || activeTool.type !== 'freedraw') {
+    if (!canEdit) {
       return;
     }
 
@@ -203,6 +204,39 @@ export function WhiteboardEditorCanvas({
       }
     });
   };
+
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) ||
+        target.closest('input, textarea, select, [contenteditable="true"]') ||
+        event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    const isTextShortcut = key === 't' || key === '8';
+    const isLaserShortcut = key === 'k';
+    const isCanvasEnter = key === 'enter' &&
+      (target instanceof HTMLCanvasElement || target.classList.contains('excalidraw'));
+    if (isTextShortcut || isLaserShortcut || isCanvasEnter) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  const handlePaste: ExcalidrawProps['onPaste'] = (data) => {
+    if (data.text || data.elements?.some(element => element.type === 'text')) {
+      return false;
+    }
+    return true;
+  };
+
+  function handleEditorDoubleClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.target instanceof HTMLCanvasElement) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
 
   let saveLabel = 'Save whiteboard';
 
@@ -251,8 +285,13 @@ export function WhiteboardEditorCanvas({
 
       {errorMessage && <p role="alert">{errorMessage}</p>}
 
-      <div className="lesson-whiteboard-editor">
+      <div
+        className="lesson-whiteboard-editor"
+        onKeyDownCapture={handleEditorKeyDown}
+        onDoubleClickCapture={handleEditorDoubleClick}
+      >
           <Excalidraw
+            onPaste={handlePaste}
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
             name={lessonId}

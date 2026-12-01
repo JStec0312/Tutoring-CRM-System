@@ -14,6 +14,12 @@ Before every save, the completed local snapshot is merged with the newest known 
 
 Minimizing the dialog preserves the editor and connection. Leaving the screen discards queued work; an already-sent request may still complete. There is no durable offline queue, guaranteed notification delivery, or live pointer/stroke preview.
 
+## Cursor events (backend)
+
+After a successful `JoinLesson`, call `MoveCursor(x, y)` with finite scene coordinates or `HideCursor()`. Only peers in the joined lesson receive `CursorMoved({ participantId, x, y })` and `CursorHidden(participantId)`. Disconnect also sends `CursorHidden`. The ID identifies the connection. Rejoin after reconnecting.
+
+Moving or hiding before joining fails with `Lessons.WhiteboardNotJoined`. Switching lessons on the same connection fails with `Lessons.WhiteboardAlreadyJoined`. Cursor presence is available to authorized viewers, is transient and does not change the stored scene version. Web rendering is pending.
+
 ## Sequence
 
 ```mermaid

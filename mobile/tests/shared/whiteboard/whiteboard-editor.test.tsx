@@ -36,7 +36,7 @@ vi.mock('@excalidraw/excalidraw', () => ({
         updateScene: ({ elements }: { elements: { id: string }[] }) => { state.elements = elements; },
       } as unknown as Parameters<NonNullable<ExcalidrawProps['excalidrawAPI']>>[0]);
     }, [excalidrawAPI]);
-    return <div data-testid="drawing" />;
+    return <canvas data-testid="drawing" />;
   },
 }));
 
@@ -106,10 +106,9 @@ it('queues the latest completed scene using the acknowledged version', async () 
   });
 });
 
-it('does not save unchanged clicks, other tools or read-only drawings', async () => {
+it('does not save unchanged clicks or read-only drawings', async () => {
   const view = await open();
   await act(async () => { pointerDown(); pointerUp(); });
-  await act(async () => { pointerDown('selection'); state.elements = [{ id: 'selection' }]; pointerUp(); });
   expect(state.mutateAsync).not.toHaveBeenCalled();
   view.unmount();
   await open(false);
@@ -192,4 +191,42 @@ it('bounds conflict retries instead of looping forever', async () => {
   await stroke('local');
   expect(state.mutateAsync).toHaveBeenCalledTimes(3);
   expect(refreshScene).toHaveBeenCalledTimes(2);
+});
+
+
+it('blocks removed tool shortcuts and canvas text editing without blocking inputs or copy', async () => {
+  await open();
+  const canvas = screen.getByTestId('drawing');
+  for (const key of ['t', 'T', '8', 'k', 'K', 'Enter']) {
+    expect(fireEvent.keyDown(canvas, { key })).toBe(false);
+  }
+  expect(fireEvent.keyDown(canvas, { key: 'v' })).toBe(true);
+  expect(fireEvent.keyDown(canvas, { key: 't', ctrlKey: true })).toBe(true);
+  expect(fireEvent.doubleClick(canvas)).toBe(false);
+
+  const input = document.createElement('input');
+  canvas.parentElement!.appendChild(input);
+  expect(fireEvent.keyDown(input, { key: 't' })).toBe(true);
+  expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
+});
+
+it('rejects pasted text but allows drawings without text', async () => {
+  await open();
+  expect(await state.props!.onPaste!({ text: 'Not supported' }, null)).toBe(false);
+  expect(await state.props!.onPaste!({ elements: [{ type: 'text' }] as never }, null)).toBe(false);
+  expect(await state.props!.onPaste!({ elements: [{ type: 'freedraw' }] as never }, null)).toBe(true);
+});
+
+
+it('saves completed shape changes made with the selection tool', async () => {
+  await open();
+  await act(async () => {
+    pointerDown('selection');
+    state.elements = [{ id: 'moved-shape' }];
+    pointerUp();
+  });
+  expect(state.mutateAsync).toHaveBeenCalledWith({
+    sceneJson: JSON.stringify({ elements: [{ id: 'moved-shape' }], files: {} }),
+    expectedVersion: 3,
+  });
 });

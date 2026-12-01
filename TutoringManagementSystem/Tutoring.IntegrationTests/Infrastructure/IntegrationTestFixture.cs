@@ -30,6 +30,8 @@ public sealed class IntegrationTestFixture : IAsyncLifetime
 
     public HttpClient Client { get; private set; } = null!;
 
+    public HttpMessageHandler CreateServerHandler() => _factory.Server.CreateHandler();
+
     public IServiceProvider Services => _factory.Services;
 
     public WebApplicationFactory<Program> WithTimeProvider(TimeProvider timeProvider) =>
