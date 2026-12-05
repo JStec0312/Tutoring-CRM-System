@@ -5,14 +5,24 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_NO_BUNDLE_SPLITTING": "1"
       }
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_NO_BUNDLE_SPLITTING": "1"
       }
     },
-    "production": {}
+    "production": {
+      "env": {
+        "EXPO_NO_BUNDLE_SPLITTING": "1"
+      }
+    }
   }
 }

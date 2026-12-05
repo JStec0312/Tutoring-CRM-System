@@ -5,6 +5,7 @@ import { ApiError } from '@/shared/api/api-error';
 import { useSessionManager } from '@/shared/session/AuthProvider';
 import { SaveLessonWhiteboardRequest } from '../types/save-lesson-whiteboard-request';
 import { saveLessonWhiteboard } from '../api/save-lesson-whiteboard';
+import { getLessonWhiteboard, parseScene } from '../api/get-lesson-whiteboard';
 
 
 
@@ -29,8 +30,20 @@ export function useSaveLessonWhiteboard(lessonId: string) {
     mutationFn: (request: SaveLessonWhiteboardRequest) =>
       saveLessonWhiteboard(api, lessonId, request),
 
-    onSuccess: () => {
-      refreshWhiteboard();
+    onSuccess: (response, request) => {
+      if (session.getGeneration() !== generation) return;
+      queryClient.setQueryData<Awaited<ReturnType<typeof getLessonWhiteboard>>>(
+        ['lessons', 'whiteboard', generation, lessonId],
+        current => {
+          if (!current || current.version >= response.version) return current;
+          return {
+            ...current,
+            ...response,
+            sceneJson: request.sceneJson,
+            scene: parseScene(request.sceneJson),
+          };
+        },
+      );
     },
 
     onError: (error) => {

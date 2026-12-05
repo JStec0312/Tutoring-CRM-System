@@ -1,12 +1,41 @@
-import { lazy, Suspense } from 'react';
+import { useEffect, useState } from 'react';
 import type { WhiteboardEditorProps } from '../types/whiteboard-editor-props';
 
-// Keep Excalidraw and its scene utilities out of the server render.
-const Editor = lazy(async () => {
-  const module = await import('./whiteboard-editor-canvas');
-  return { default: module.WhiteboardEditorCanvas };
-});
+type EditorComponent = typeof import('./whiteboard-editor-canvas').WhiteboardEditorCanvas;
 
 export function WhiteboardEditor(props: WhiteboardEditorProps) {
-  return <Suspense fallback={<p>Loading editor…</p>}><Editor {...props} /></Suspense>;
+  const [Editor, setEditor] = useState<EditorComponent | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let disposed = false;
+
+    // Excalidraw needs the browser DOM. Do not load it during server rendering.
+    import('./whiteboard-editor-canvas').then(module => {
+      if (!disposed) setEditor(() => module.WhiteboardEditorCanvas);
+    }).catch(error => {
+      if (!disposed) {
+        console.error('Could not load the whiteboard editor.', error);
+        setFailed(true);
+      }
+    });
+
+    return () => { disposed = true; };
+  }, [attempt]);
+
+  function retry() {
+    setFailed(false);
+    setAttempt(value => value + 1);
+  }
+
+  if (failed) {
+    return <div role="alert">
+      <p>Could not load the whiteboard editor.</p>
+      <button type="button" className="lesson-whiteboard-button" onClick={retry}>Try again</button>
+    </div>;
+  }
+
+  if (!Editor) return <p>Loading editorâ€¦</p>;
+  return <Editor {...props} />;
 }

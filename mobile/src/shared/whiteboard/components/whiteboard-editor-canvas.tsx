@@ -1,228 +1,81 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent } from "react";
-import type { WhiteboardEditorProps } from "../types/whiteboard-editor-props";
-import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
-import { useSaveLessonWhiteboard } from "../hooks/se-save-lesson-whiteboard";
-import { ApiError } from "@/shared/api/api-error";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { Excalidraw } from '@excalidraw/excalidraw';
+import type { ExcalidrawImperativeAPI, ExcalidrawProps } from '@excalidraw/excalidraw/types';
+import type { WhiteboardEditorProps } from '../types/whiteboard-editor-props';
+import { useWhiteboardAutosave } from '../hooks/use-whiteboard-autosave';
 
-import { Excalidraw, CaptureUpdateAction } from '@excalidraw/excalidraw';
-import { mergeWhiteboardScenes } from '../realtime/merge-whiteboard-scenes';
-import type { WhiteboardScene } from '../types/whiteboard-scene';
-
-export function WhiteboardEditorCanvas({
-  lessonId,
-  initialScene,
-  initialVersion,
-  canEdit,
-  refreshScene,
-  collaborators, moveCursor, hideCursor,
-}: WhiteboardEditorProps) {
-  const [scene] = useState(initialScene);
-  const [editorApi, setEditorApi] =
-    useState<ExcalidrawImperativeAPI | null>(null);
-
+export function WhiteboardEditorCanvas(props: WhiteboardEditorProps) {
+  const { lessonId, initialScene, canEdit, collaborators, moveCursor, hideCursor, onReady } = props;
+  const [scene] = useState(() => ({
+    ...initialScene,
+    appState: {
+      activeTool: { type: 'freedraw' as const, locked: true, lastActiveTool: null, customType: null },
+      penMode: false,
+    },
+    scrollToContent: true,
+  }));
+  const [editorApi, setEditorApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const cursorTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latestPointer = useRef({ x: 0, y: 0 });
+  const actions = useRef({ moveCursor, hideCursor, onReady });
+  const save = useWhiteboardAutosave(editorApi, props);
 
   useEffect(() => {
-    if (editorApi && collaborators) editorApi.updateScene({ collaborators });
+    actions.current = { moveCursor, hideCursor, onReady };
+  }, [moveCursor, hideCursor, onReady]);
+
+  const clearCursor = useCallback(() => {
+    clearTimeout(cursorTimer.current);
+    cursorTimer.current = undefined;
+    void actions.current.hideCursor?.().catch(() => undefined);
+  }, []);
+
+  function handlePointerUpdate({ pointer }: Parameters<NonNullable<ExcalidrawProps['onPointerUpdate']>>[0]) {
+    if (!actions.current.moveCursor) return;
+    latestPointer.current = { x: pointer.x, y: pointer.y };
+    if (cursorTimer.current !== undefined) return;
+
+    // Limit calls before crossing the native/WebView bridge.
+    cursorTimer.current = setTimeout(() => {
+      cursorTimer.current = undefined;
+      const { x, y } = latestPointer.current;
+      void actions.current.moveCursor?.(x, y).catch(() => undefined);
+    }, 100);
+  }
+
+  useEffect(() => {
+    if (editorApi && collaborators) editorApi.updateScene({ collaborators: new Map(collaborators) });
   }, [editorApi, collaborators]);
 
   useEffect(() => {
-    if (!hideCursor) return;
-    const dialog = containerRef.current?.closest('dialog');
-    dialog?.addEventListener('close', hideCursor);
-    window.addEventListener('blur', hideCursor);
-    return () => {
-      dialog?.removeEventListener('close', hideCursor);
-      window.removeEventListener('blur', hideCursor);
-      hideCursor();
-    };
-  }, [hideCursor]);
-
-  const serverRef = useRef({ scene: initialScene, version: initialVersion });
-  const pointerDownRef = useRef(false);
-  const appliedVersionRef = useRef(initialVersion);
-  const canEditRef = useRef(canEdit);
-  useEffect(() => {
-    canEditRef.current = canEdit;
-  }, [canEdit]);
-  const versionRef = useRef(initialVersion); // last known version of the whiteboard from the server
-  const savingRef = useRef(false); // indicates if a save operation is currently in progress
-  const save = useSaveLessonWhiteboard(lessonId); // hook for saving the whiteboard to the server
-
-  const hasConflict = // indicates if there is a version conflict with the server
-    save.error instanceof ApiError &&
-    save.error.status === 409;
-
-  const isReadOnlyError = // indicates if the whiteboard is read-only due to server restrictions
-    save.error instanceof ApiError &&
-    save.error.code === 'Lessons.WhiteboardReadOnly';
-
-  const mountedRef = useRef(false); // indicates if the component is currently mounted
-  const pendingSceneRef = useRef<string | null>(null); // Last scene that is pending to be saved to the server
-  const sceneBeforeDrawingRef = useRef<string | null>(null); // Scene state before the current drawing action
-  const autosavePausedRef = useRef(false); // Indicates if autosave is currently paused due to an error
-
-  // When the component mounts, set mountedRef to true and clear pending scenes on unmount
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      pendingSceneRef.current = null;
-    };
-  }, []);
-
-  // Returns the current scene as a JSON string, or null if the editor API is not available
-  function getSceneJson() {
-    if (!editorApi) {
-      return null;
-    }
-    // stringifies the object from the excalidraw editor API
-    return JSON.stringify({
-      elements: editorApi.getSceneElementsIncludingDeleted(),
-      files: editorApi.getFiles(),
-    });
-  }
-
-  const applyServerScene = useCallback(() => {
-    if (!editorApi || pointerDownRef.current || appliedVersionRef.current >= serverRef.current.version) {
-      return;
-    }
-    const merged = mergeWhiteboardScenes({
-      elements: editorApi.getSceneElementsIncludingDeleted(),
-      files: editorApi.getFiles(),
-    }, serverRef.current.scene);
-    editorApi.addFiles(Object.values(merged.files ?? {}));
-    editorApi.updateScene({ elements: merged.elements, captureUpdate: CaptureUpdateAction.NEVER });
-    appliedVersionRef.current = serverRef.current.version;
+    if (editorApi) void actions.current.onReady?.().catch(() => undefined);
   }, [editorApi]);
 
   useEffect(() => {
-    if (initialVersion > serverRef.current.version) {
-      serverRef.current = { scene: initialScene, version: initialVersion };
-      versionRef.current = initialVersion;
-    }
-    applyServerScene();
-  }, [initialScene, initialVersion, applyServerScene]);
-
-  async function savePendingScenes() {
-    if (savingRef.current) {
-      return;
-    }
-
-    savingRef.current = true;
-    let conflictRetries = 0;
-    try {
-      while (mountedRef.current && canEditRef.current && pendingSceneRef.current !== null) {
-        // Merge with the latest accepted snapshot before using its version.
-        const sceneToSave = mergeWhiteboardScenes(
-          JSON.parse(pendingSceneRef.current) as WhiteboardScene,
-          serverRef.current.scene,
-        );
-        const sceneJson = JSON.stringify(sceneToSave);
-        pendingSceneRef.current = null;
-        try {
-          const response = await save.mutateAsync({
-            sceneJson,
-            expectedVersion: versionRef.current,
-          });
-          if (!mountedRef.current) {
-            return;
-          }
-          // A newer hub event may have arrived before this HTTP response.
-          if (response.version > serverRef.current.version) {
-            serverRef.current = { scene: sceneToSave, version: response.version };
-          }
-          versionRef.current = Math.max(versionRef.current, response.version);
-          applyServerScene();
-          conflictRetries = 0;
-        } catch (error) {
-          if (!mountedRef.current) {
-            return;
-          }
-          if (error instanceof ApiError && error.status === 409 && refreshScene && conflictRetries < 2) {
-            conflictRetries += 1;
-            try {
-              const latest = await refreshScene();
-              if (!mountedRef.current) {
-                return;
-              }
-              if (!latest.canEdit) {
-                throw new Error('The whiteboard is read-only.');
-              }
-              if (latest.version > serverRef.current.version) {
-                serverRef.current = { scene: latest.scene, version: latest.version };
-              }
-              versionRef.current = Math.max(versionRef.current, latest.version);
-              // Prefer the latest completed local snapshot over the failed one.
-              if (pendingSceneRef.current === null) {
-                pendingSceneRef.current = sceneJson;
-              }
-              applyServerScene();
-              continue;
-            } catch {
-              // Refresh failed: preserve the editor and require an explicit retry.
-            }
-          }
-          autosavePausedRef.current = true;
-          pendingSceneRef.current = null;
-          break;
-        }
-      }
-    } finally {
-      savingRef.current = false;
-    }
-  }
-
-  function queueSave(sceneJson: string) {
-    // Queue a scene for saving, unless the component is unmounted or editing is not allowed
-    if (!mountedRef.current || !canEditRef.current || isReadOnlyError) {
-      return;
-    }
-
-    // Each snapshot includes all completed strokes, so only the latest is needed.
-    pendingSceneRef.current = sceneJson;
-    void savePendingScenes();
-  }
-  // Handles the explicit save action triggered by the user
-  function handleSave() {
-    const sceneJson = getSceneJson();
-    if (sceneJson === null || isReadOnlyError) {
-      return;
-    }
-
-    autosavePausedRef.current = false;
-    queueSave(sceneJson);
-  }
-  // Handles the pointer down event, capturing the scene before drawing begins
-  const handlePointerDown: ExcalidrawProps['onPointerDown'] = (activeTool) => {
-    pointerDownRef.current = true;
-    sceneBeforeDrawingRef.current = null;
-    if (!canEdit) {
-      return;
-    }
-
-    sceneBeforeDrawingRef.current = getSceneJson();
-  };
-  // Handles the pointer up event, finalizing the drawing and queuing a save if necessary
-  const handlePointerUp: ExcalidrawProps['onPointerUp'] = () => {
-    const sceneBeforeDrawing = sceneBeforeDrawingRef.current;
-    sceneBeforeDrawingRef.current = null;
-
-    queueMicrotask(() => {
-      if (!mountedRef.current) {
-        return;
-      }
-      pointerDownRef.current = false;
-      const completedScene = getSceneJson();
-      applyServerScene();
-      if (!autosavePausedRef.current && sceneBeforeDrawing !== null &&
-          completedScene !== null && completedScene !== sceneBeforeDrawing) {
-        // Queue the completed snapshot, never a later in-progress stroke.
-        queueSave(completedScene);
-      }
-    });
-  };
+    const dialog = containerRef.current?.closest('dialog');
+    dialog?.addEventListener('close', clearCursor);
+    window.addEventListener('blur', clearCursor);
+    return () => {
+      dialog?.removeEventListener('close', clearCursor);
+      window.removeEventListener('blur', clearCursor);
+      clearCursor();
+    };
+  }, [clearCursor]);
+  const { trackPointerUp, cancelPointer } = save;
+  useEffect(() => {
+    // Capture can move between elements while the pen is still down.
+    // Only actual release/cancellation ends the gesture, including outside the canvas.
+    function release(event: PointerEvent) { trackPointerUp(event.pointerId); }
+    function cancel(event: PointerEvent) { cancelPointer(event.pointerId); }
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', cancel, true);
+    return () => {
+      window.removeEventListener('pointerup', release, true);
+      window.removeEventListener('pointercancel', cancel, true);
+    };
+  }, [trackPointerUp, cancelPointer]);
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const target = event.target;
@@ -257,75 +110,52 @@ export function WhiteboardEditorCanvas({
     }
   }
 
-  let saveLabel = 'Save whiteboard';
 
-  if (save.isPending) {
-    saveLabel = 'Saving…';
-  }
+  let saveLabel = 'Save whiteboard';
+  if (save.status === 'saving') saveLabel = 'Saving…';
 
   let errorMessage = '';
-
-  if (save.isError) {
-    errorMessage =
-      'Could not save the whiteboard. Your local drawing is still open.';
-
-    if (hasConflict) {
-      errorMessage =
-        'The whiteboard changed on the server. Your local drawing is preserved. Automatic merging could not finish. Try saving again.';
-    } else if (isReadOnlyError) {
-      errorMessage =
-        'The lesson has ended. The whiteboard can no longer be saved.';
+  if (save.error) {
+    errorMessage = 'Could not save the whiteboard. Your local drawing is still open.';
+    if (save.error.status === 409) {
+      errorMessage = 'The whiteboard changed on the server. Your local drawing is preserved. Automatic merging could not finish. Try saving again.';
+    } else if (save.readOnly) {
+      errorMessage = 'The lesson has ended. The whiteboard can no longer be saved.';
     }
   }
 
-  return (
-    <div className="lesson-whiteboard-content">
-      <div className="lesson-whiteboard-actions">
-        <button
-          type="button"
-          className="lesson-whiteboard-button"
-          disabled={
-            !editorApi ||
-            !canEdit ||
-            save.isPending ||
-            isReadOnlyError
-          }
-          onClick={handleSave}
-        >
-          {saveLabel}
-        </button>
-
-        <span role="status">
-          {save.isSuccess && 'Last save completed.'}
-        </span>
-
-        {!canEdit && <span>Read-only whiteboard.</span>}
-      </div>
-
-      {errorMessage && <p role="alert">{errorMessage}</p>}
-
-      <div
-        className="lesson-whiteboard-editor"
-        onKeyDownCapture={handleEditorKeyDown}
-        ref={containerRef}
-        onPointerLeave={hideCursor}
-        onPointerCancel={hideCursor}
-        onDoubleClickCapture={handleEditorDoubleClick}
-      >
-          <Excalidraw
-            onPaste={handlePaste}
-            onPointerUpdate={({ pointer }) => moveCursor?.(pointer.x, pointer.y)}
-            onPointerDown={handlePointerDown}
-            onPointerUp={handlePointerUp}
-            name={lessonId}
-            excalidrawAPI={setEditorApi}
-            initialData={{
-              ...scene,
-              scrollToContent: true,
-            }}
-            viewModeEnabled={!canEdit || isReadOnlyError}
-          />
-      </div>
+  return <div className="lesson-whiteboard-content">
+    <div className="lesson-whiteboard-actions">
+      <button type="button" className="lesson-whiteboard-button"
+        disabled={!editorApi || !canEdit || save.status === 'saving' || save.readOnly}
+        onClick={save.handleSave}>{saveLabel}</button>
+      <span role="status">{save.status === 'saved' && 'Last save completed.'}</span>
+      {!canEdit && <span>Read-only whiteboard.</span>}
     </div>
-  );
+    {errorMessage && <p role="alert">{errorMessage}</p>}
+    <div className="lesson-whiteboard-editor" ref={containerRef}
+      onKeyDownCapture={handleEditorKeyDown}
+      onDoubleClickCapture={handleEditorDoubleClick}
+      onPointerDownCapture={event => save.trackPointerDown(event.pointerId)}
+      onPointerUpCapture={event => save.trackPointerUp(event.pointerId)}
+      onPointerCancel={event => {
+        save.cancelPointer(event.pointerId);
+        clearCursor();
+      }}
+      onPointerLeave={clearCursor}
+    >
+      <Excalidraw
+        name={lessonId}
+        excalidrawAPI={setEditorApi}
+        initialData={scene}
+        viewModeEnabled={!canEdit || save.readOnly}
+        onPaste={handlePaste}
+        onLinkOpen={(_element, event) => event.preventDefault()}
+        onChange={(elements, _appState, files) => save.handleChange(elements, files)}
+        onPointerDown={save.handlePointerDown}
+        onPointerUp={save.handlePointerUp}
+        onPointerUpdate={handlePointerUpdate}
+      />
+    </div>
+  </div>;
 }

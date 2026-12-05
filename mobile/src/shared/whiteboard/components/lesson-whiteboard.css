@@ -44,6 +44,8 @@
 }
 
 .lesson-whiteboard-canvas {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -51,6 +53,7 @@
 
 .lesson-whiteboard-button {
   min-height: 44px;
+  min-width: 44px;
   padding: 8px 16px;
   border: 1px solid #ccc;
   border-radius: 8px;
@@ -72,13 +75,21 @@
 .lesson-whiteboard-content {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
 .lesson-whiteboard-editor {
+  position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
+}
+
+.lesson-whiteboard-editor canvas {
+  touch-action: none;
 }
 
 .lesson-whiteboard-actions {
@@ -99,4 +110,35 @@
 .lesson-whiteboard-editor .excalidraw [data-testid="toolbar-laser"],
 .lesson-whiteboard-editor .excalidraw label:has(.default-sidebar-trigger) {
   display: none;
+}
+
+.lesson-whiteboard-surface {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  min-width: 0;
+  overflow: hidden;
+  container: whiteboard / inline-size;
+}
+
+.lesson-whiteboard-dialog {
+  container: whiteboard / inline-size;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.lesson-whiteboard-header {
+  flex-wrap: wrap;
+}
+
+@container whiteboard (max-width: 480px) {
+  .lesson-whiteboard-header,
+  .lesson-whiteboard-actions {
+    gap: 8px;
+    padding: 8px;
+  }
 }

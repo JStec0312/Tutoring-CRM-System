@@ -161,7 +161,11 @@ export function useLessonWhiteboardSync(lessonId: string) {
         return;
       }
       try {
+        const startedAt = Date.now();
         const scene = parseScene(update.sceneJson);
+        if (process.env.NODE_ENV === 'development') {
+          console.info(`[whiteboard] SignalR received version ${update.version}; parsed in ${Date.now() - startedAt}ms`);
+        }
         setLatestUpdate((current) => {
           if (current && current.generation === generation && current.lessonId === lessonId && current.version >= update.version) {
             return current;
@@ -208,9 +212,9 @@ export function useLessonWhiteboardSync(lessonId: string) {
     connectionAttempt,
   ]);
 
-  function reconnect() {
+  const reconnect = useCallback(() => {
     setConnectionAttempt((currentAttempt) => currentAttempt + 1);
-  }
+  }, []);
 
   let currentUpdate = latestUpdate;
   if (!isAuthenticated || currentUpdate?.generation !== generation || currentUpdate?.lessonId !== lessonId) {

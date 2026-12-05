@@ -11,7 +11,7 @@ vi.hoisted(() => {
 function scene(id: string, version = 1, isDeleted = false, versionNonce = 1): WhiteboardScene {
   return { elements: [{
     id, type: 'rectangle', x: 0, y: 0, width: 100, height: 100,
-    version, versionNonce, isDeleted, index: 'a0',
+    version, versionNonce, isDeleted, index: 'a0', updated: 1700000000000,
   }] as unknown as WhiteboardScene['elements'], files: {} };
 }
 

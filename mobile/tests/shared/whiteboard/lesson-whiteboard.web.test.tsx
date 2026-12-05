@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { ApiProvider } from '@/shared/api/api-context';
 import type { ApiClient } from '@/shared/api/api-client';
 import { LessonWhiteboard } from '@/shared/whiteboard/components/lesson-whiteboard.web';
+
+vi.mock('react-native', () => vi.importActual('react-native-web'));
 
 const { editorMounted } = vi.hoisted(() => ({ editorMounted: vi.fn() }));
 
@@ -62,6 +64,7 @@ it('loads the saved scene on opening, applies read-only mode and preserves the e
   expect(get).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Open whiteboard' }));
   await screen.findByText('Saved lesson work');
+  await waitFor(() => expect(editorMounted).toHaveBeenCalledOnce());
   expect(screen.getByText('Connected to the whiteboard.')).toBeTruthy();
   expect(get).toHaveBeenCalledWith('/api/lessons/lesson-1/whiteboard', {
     signal: expect.any(AbortSignal),

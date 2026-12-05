@@ -47,6 +47,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "export:android": "node scripts/export-native.cjs android",
+    "export:ios": "node scripts/export-native.cjs ios"
   }
 }

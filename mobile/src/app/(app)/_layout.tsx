@@ -15,6 +15,9 @@ export default function AppLayout() {
       <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
+          <Stack.Protected guard={portal === '/tutor' || portal === '/student'} redirectTo={portal ?? '/'}>
+            <Stack.Screen name="whiteboard" />
+          </Stack.Protected>
           <Stack.Protected guard={portal === "/tutor"} redirectTo={portal ?? "/"}>
             <Stack.Screen name="(tutor)" />
           </Stack.Protected>

@@ -1,13 +1,18 @@
-import type { Collaborator, SocketId } from "@excalidraw/excalidraw/types";
-import { LessonWhiteboardProps } from "./lesson-whiteboard-props";
-import { WhiteboardScene } from "./whiteboard-scene";
+import type { Collaborator, SocketId } from '@excalidraw/excalidraw/types';
+import type { LessonWhiteboardProps } from './lesson-whiteboard-props';
+import type { WhiteboardScene } from './whiteboard-scene';
+import type { SaveLessonWhiteboardRequest } from './save-lesson-whiteboard-request';
+import type { WhiteboardSaveResult } from './whiteboard-save-result';
 
 export type WhiteboardEditorProps = LessonWhiteboardProps & {
-  collaborators?: Map<SocketId, Collaborator>;
-  moveCursor?: (x: number, y: number) => void;
-  hideCursor?: () => void;
   initialScene: WhiteboardScene;
   initialVersion: number;
   canEdit: boolean;
-  refreshScene?: () => Promise<{ scene: WhiteboardScene; version: number; canEdit: boolean }>;
+  collaborators?: [SocketId, Collaborator][];
+  saveScene: (request: SaveLessonWhiteboardRequest) => Promise<WhiteboardSaveResult>;
+  refreshScene?: () => Promise<{ scene: WhiteboardScene; version: number; canEdit: boolean } | null>;
+  moveCursor?: (x: number, y: number) => Promise<void>;
+  hideCursor?: () => Promise<void>;
+  onDirtyChange?: (dirty: boolean) => Promise<void>;
+  onReady?: () => Promise<void>;
 };
