@@ -13,3 +13,13 @@ docker-compose*
 **/.env
 **/.env.*
 **/.secrets
+
+# Local settings, uploaded files and generated output stay outside the build context.
+**/appsettings.Development.json
+**/appsettings.IntegrationTests.json
+**/appsettings.*.local.json
+**/appsettings.Local.json
+**/secrets.json
+**/storage
+**/logs
+**/TestResults

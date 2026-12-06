@@ -10,7 +10,7 @@ public sealed class SmtpMailer(
     : IMailer
 {
     private readonly SmtpOptions _options = options.Value;
-
+            
     public async Task SendAsync(
         string recipient,
         string subject,
@@ -36,11 +36,25 @@ public sealed class SmtpMailer(
 
         using var client = new SmtpClient();
 
+        var socketOptions = SecureSocketOptions.None;
+        if (_options.UseStartTls)
+        {
+            socketOptions = SecureSocketOptions.StartTls;
+        }
+
         await client.ConnectAsync(
             _options.Host,
             _options.Port,
-            SecureSocketOptions.None,
+            socketOptions,
             cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(_options.UserName))
+        {
+            await client.AuthenticateAsync(
+                _options.UserName,
+                _options.Password,
+                cancellationToken);
+        }
 
         await client.SendAsync(
             message,

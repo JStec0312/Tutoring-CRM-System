@@ -51,8 +51,11 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddDbContext<TutoringDbContext>(options =>
             options.UseSqlServer(
                 configuration.GetConnectionString("DefaultConnection")));
-                services.Configure<SmtpOptions>(
-            configuration.GetSection(SmtpOptions.SectionName));
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName))
+            .Validate(SmtpOptions.IsValid,
+                "Invalid SMTP configuration. Check host, port, sender and TLS-protected credentials.")
+            .ValidateOnStart();
 
         services.AddSingleton<IMailer, SmtpMailer>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
