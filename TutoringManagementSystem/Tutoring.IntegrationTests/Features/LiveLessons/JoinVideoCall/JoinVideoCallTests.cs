@@ -27,18 +27,12 @@ public sealed class JoinVideoCallTests(IntegrationTestFixture fixture) : LessonI
     protected override DateTimeOffset AgreementCreatedAtUtc => Now.AddDays(-30);
 
     [Fact]
-    public async Task ParticipantsReceiveRoomScopedSignedTokens_ForScheduledAndInProgressLesson()
+    public async Task ParticipantsReceiveRoomScopedSignedTokens_ForInProgressLesson()
     {
         var (tutor, student, agreementId) = await CreateContextAsync();
         var lessonId = await CreateLessonAsync(agreementId, Now.AddMinutes(-5), Now.AddMinutes(55));
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
-
-        using var tutorResponse = await JoinAsync(client, lessonId, tutor.AccessToken);
-        Assert.Equal(HttpStatusCode.OK, tutorResponse.StatusCode);
-        var tutorCall = await tutorResponse.Content.ReadFromJsonAsync<JoinVideoCallResponse>();
-        Assert.NotNull(tutorCall);
-        AssertToken(tutorCall, tutor.AccessToken, lessonId);
 
         await ExecuteDbAsync(async db =>
         {
@@ -46,6 +40,12 @@ public sealed class JoinVideoCallTests(IntegrationTestFixture fixture) : LessonI
             lesson.Start(Now);
             await db.SaveChangesAsync();
         });
+
+        using var tutorResponse = await JoinAsync(client, lessonId, tutor.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, tutorResponse.StatusCode);
+        var tutorCall = await tutorResponse.Content.ReadFromJsonAsync<JoinVideoCallResponse>();
+        Assert.NotNull(tutorCall);
+        AssertToken(tutorCall, tutor.AccessToken, lessonId);
 
         using var studentResponse = await JoinAsync(client, lessonId, student.AccessToken);
         Assert.Equal(HttpStatusCode.OK, studentResponse.StatusCode);
@@ -63,27 +63,20 @@ public sealed class JoinVideoCallTests(IntegrationTestFixture fixture) : LessonI
     }
 
     [Theory]
-    [InlineData(-601, -3300, false)]
-    [InlineData(-600, -3300, true)]
-    [InlineData(3600, 900, true)]
-    [InlineData(3600, 901, false)]
-    public async Task JoinWindow_IncludesBothBoundaries(int secondsSinceStart, int secondsSinceEnd, bool allowed)
+    [InlineData(10)]
+    [InlineData(-5)]
+    [InlineData(-60)]
+    public async Task ScheduledLesson_ReturnsConflictRegardlessOfTime(int startOffsetMinutes)
     {
         var (tutor, _, agreementId) = await CreateContextAsync();
-        var lessonId = await CreateLessonAsync(agreementId, Now.AddSeconds(-secondsSinceStart), Now.AddSeconds(-secondsSinceEnd));
+        var startsAt = Now.AddMinutes(startOffsetMinutes);
+        var lessonId = await CreateLessonAsync(agreementId, startsAt, startsAt.AddMinutes(45));
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
         using var response = await JoinAsync(client, lessonId, tutor.AccessToken);
 
-        if (allowed)
-        {
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        }
-        else
-        {
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-            await AssertProblemCodeAsync(response, "Lessons.VideoCallUnavailable");
-        }
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        await AssertProblemCodeAsync(response, "Lessons.VideoCallUnavailable");
     }
 
     [Theory]
