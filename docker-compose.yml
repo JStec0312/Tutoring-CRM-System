@@ -117,7 +117,9 @@ services:
     container_name: tutoring-api
 
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Local
+      RefreshToken__SecureRefreshTokenCookie: "false"
+      FileStorage__RootPath: /app/storage
       ASPNETCORE_URLS: http://+:8080
 
       ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=TutoringDb;User Id=tutoring_app;Password="${TUTORING_APP_PASSWORD:?Set TUTORING_APP_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
@@ -138,6 +140,8 @@ services:
       LiveKit__ApiSecret: "${LIVEKIT_API_SECRET}"
       LiveKit__InternalUrl: "http://livekit:7880"
       LiveKit__PublicUrl: "${LIVEKIT_PUBLIC_URL:-http://localhost:7880}"
+    volumes:
+      - api-storage:/app/storage
     ports:
       - "5106:8080"
 
@@ -151,5 +155,6 @@ services:
 
 volumes:
   sqlserver-data:
+  api-storage:
   sql-audit-data:
   rabbitmq-data:

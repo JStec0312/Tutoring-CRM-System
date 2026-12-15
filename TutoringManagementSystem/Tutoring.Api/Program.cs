@@ -42,7 +42,8 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 const string expoDevelopmentCors = "ExpoDevelopment";
-if (builder.Environment.IsDevelopment())
+var isLocal = builder.Environment.IsEnvironment("Local");
+if (isLocal)
 {
     builder.Services.AddCors(options =>
         options.AddPolicy(expoDevelopmentCors, policy =>
@@ -52,6 +53,12 @@ if (builder.Environment.IsDevelopment())
                 "X-Requested-With", "X-SignalR-User-Agent")
                 .WithExposedHeaders("Content-Disposition")
                 .AllowCredentials()));
+}
+
+if (builder.Environment.IsEnvironment("Dev") &&
+    builder.Configuration["FileStorage:RootPath"] != "/app/storage")
+{
+    throw new InvalidOperationException("Dev requires the upload volume at /app/storage.");
 }
 
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -78,7 +85,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
+if (isLocal)
 {
     app.MapOpenApi();
     app.MapScalarApiReference();

@@ -1,8 +1,13 @@
 # Overlay for the EXISTING tutoring-dev project. Never creates/replaces DB volumes.
 services:
   api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Dev
+      FileStorage__RootPath: /app/storage
     image: ${DEV_API_IMAGE:?Missing release API image}
   migrations:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Dev
     image: ${DEV_API_IMAGE:?Missing release API image}
   web:
     image: ${DEV_WEB_IMAGE:?Missing release web image}

@@ -99,3 +99,7 @@ AGENTS.md
 .agents/
 # Local deployment reminder
 /PRZYPOMINAJKA-WDROZENIE.local.txt
+
+!/TutoringManagementSystem/Tutoring.Api/appsettings.Local.json
+/TutoringManagementSystem/storage/
+/TutoringManagementSystem/Tutoring.Api/storage/
