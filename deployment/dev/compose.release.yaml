@@ -1,0 +1,26 @@
+# Overlay for the EXISTING tutoring-dev project. Never creates/replaces DB volumes.
+services:
+  api:
+    image: ${DEV_API_IMAGE:?Missing release API image}
+  migrations:
+    image: ${DEV_API_IMAGE:?Missing release API image}
+  web:
+    image: ${DEV_WEB_IMAGE:?Missing release web image}
+    restart: unless-stopped
+    networks:
+      edge:
+        aliases:
+          - tutoring-web-dev
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s

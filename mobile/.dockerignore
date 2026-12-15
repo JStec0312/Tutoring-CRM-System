@@ -1,0 +1,10 @@
+node_modules
+.expo
+dist
+.test-build
+android
+ios
+.env
+.env.*
+*.log
+AGENTS.md

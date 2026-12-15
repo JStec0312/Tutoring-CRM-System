@@ -1,2 +1,5 @@
 # Security initialization scripts execute inside Linux containers.
 database/security/*.sh text eol=lf
+
+# Deployment scripts must run on Linux after a Windows checkout.
+deployment/dev/*.sh text eol=lf

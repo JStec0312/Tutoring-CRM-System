@@ -1,0 +1,18 @@
+:8080 {
+    root * /srv
+    encode zstd gzip
+    handle /healthz {
+        respond "ok" 200
+    }
+    @assets path /_expo/* /assets/* /images/* /release.json
+    handle @assets {
+        file_server
+    }
+    handle {
+        route {
+            try_files {path} /index.html
+            header /index.html Cache-Control "no-cache"
+        }
+        file_server
+    }
+}

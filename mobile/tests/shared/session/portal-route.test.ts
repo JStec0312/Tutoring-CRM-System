@@ -8,8 +8,11 @@ it.each([
   [{ role: ["Administrator", "Student"] }, "/student"],
   [{ role: "Administrator" }, null],
   [{ role: "FutureRole" }, null],
-  [{ role: "Parent" }, null],
+  [{ role: "Parent" }, "/parent"],
   [{ role: ["Tutor", "Student"] }, null],
+  [{ role: ["Tutor", "Parent"] }, null],
+  [{ role: ["Student", "Parent"] }, null],
+  [{ role: ["Tutor", "Student", "Parent"] }, null],
   [{}, null],
 ])("maps the JWT role claim %j to %s", (claims, expected) => {
   const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");

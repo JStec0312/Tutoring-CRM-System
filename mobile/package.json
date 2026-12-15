@@ -48,6 +48,7 @@
   "main": "index.js",
   "scripts": {
     "lint": "expo lint",
+    "export:web:dev": "node scripts/export-web-dev.cjs",
     "export:android": "node scripts/export-native.cjs android",
     "export:ios": "node scripts/export-native.cjs ios"
   }
