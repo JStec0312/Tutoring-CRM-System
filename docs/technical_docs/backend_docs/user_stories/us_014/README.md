@@ -112,4 +112,4 @@ Each scenario uses an HTTP request, the real ASP.NET Core pipeline, the test dat
 
 The student workspace adds `GET /api/students/me/agreements/{agreementId}/lessons`. The authenticated Student must own the agreement through `Student.UserAccountId`; foreign and missing agreements return `404 Students.AgreementNotFound`. An owned agreement without lessons returns `200 []`. Results include all lesson statuses in descending start-time order, planned topic and optional cancellation reason. Private tutor notes are not included.
 
-See [student workspace contracts, authorization, sequence diagram and tests](../../../frontend_docs/student-workspace.md).
+See [student workspace contracts, authorization, sequence diagram and tests](https://github.com/JStec0312/Tutoring-CRM-Mobile/blob/dev/docs/technical_docs/frontend_docs/student-workspace.md).

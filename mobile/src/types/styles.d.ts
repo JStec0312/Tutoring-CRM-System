@@ -1,1 +1,0 @@
-declare module '*.css' {} //necessary for importing CSS files in TypeScript (excalidraw)
