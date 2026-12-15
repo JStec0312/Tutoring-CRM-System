@@ -48,7 +48,7 @@ Google sign-in uses the same CRM session issuance after verifying the Google ide
 
 Native code: [MobileLogin](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Auth/MobileLogin/), [MobileRefreshToken](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Auth/MobileRefreshToken/), [MobileSignOut](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Auth/MobileSignOut/). Tests: [MobileSessionTests](../../../../../TutoringManagementSystem/Tutoring.IntegrationTests/Features/Auth/Mobile/MobileSessionTests.cs).
 
-The [mobile auth documentation](../../../../mobile/auth/README.md) describes protected request replay after `401`, session invalidation and web tab synchronization.
+The [mobile auth documentation](https://github.com/JStec0312/Tutoring-CRM-Mobile/blob/dev/auth/README.md) describes protected request replay after `401`, session invalidation and web tab synchronization.
 
 ## Tests
 

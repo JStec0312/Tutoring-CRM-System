@@ -1,6 +1,10 @@
+# Deployment after repository split
+
+API releases run here; web releases run in [Tutoring-CRM-Mobile](https://github.com/JStec0312/Tutoring-CRM-Mobile). The controller below still supports both components and retains independent rollback histories. Its bootstrap is for new installations only. The original combined workflow instructions below are historical; use the workflow for the corresponding repository.
+
 # Manual DEV releases and rollback
 
-Related issue: [#192 — Implement development CI/CD pipeline](https://github.com/JStec0312/Tutoring-CRM-System/issues/192).
+Related issue: [#192 â€” Implement development CI/CD pipeline](https://github.com/JStec0312/Tutoring-CRM-System/issues/192).
 
 Local branches are `dev` and `prod`. PROD deployment is intentionally not implemented.
 Local development still uses the existing local Compose and Expo `.env.local`.
@@ -85,7 +89,7 @@ keys or tokens into chat, repo files or workflow YAML.
 From the repository root in PowerShell:
 
 ```powershell
-tar -czf "$env:TEMP\tutoring-dev-cicd.tar.gz" deployment/dev mobile/deployment
+tar -czf "$env:TEMP\tutoring-dev-cicd.tar.gz" deployment/dev
 scp "$env:TEMP\tutoring-dev-cicd.tar.gz" crm-serwer-dev:/opt/tutoringcrm/dev/
 scp "$env:USERPROFILE\.ssh\tutoringcrm-ci-dev.pub" crm-serwer-dev:/opt/tutoringcrm/dev/
 ```

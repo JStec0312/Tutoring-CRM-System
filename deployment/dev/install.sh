@@ -31,7 +31,7 @@ install -m 755 "$SCRIPT_DIR/dispatch.sh" /usr/local/bin/tutoring-dev-dispatch
 work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 cp -a "$DEV_DIR/web" "$work_dir/dist"
-cp "$SCRIPT_DIR/../../mobile/deployment/Caddyfile" "$work_dir/Caddyfile"
+cp "$SCRIPT_DIR/bootstrap-web.Caddyfile" "$work_dir/Caddyfile"
 revision="bootstrap-$(date -u +%Y%m%dT%H%M%SZ)"
 printf '{"revision":"%s"}' "$revision" > "$work_dir/dist/release.json"
 printf 'FROM caddy:2-alpine\nCOPY Caddyfile /etc/caddy/Caddyfile\nCOPY dist /srv\n' > "$work_dir/Dockerfile"
