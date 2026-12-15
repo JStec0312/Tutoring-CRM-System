@@ -6,8 +6,6 @@
 
 The backend issues a LiveKit access token and connection details to the authenticated tutor or student assigned to a lesson. The lesson must have status `InProgress`. The client uses the returned credentials to connect to LiveKit; this endpoint does not establish the audio/video connection itself.
 
-This document describes the current working-tree implementation. Token issuance is implemented, but the local integration tests still contain expectations from an earlier join policy; see [Tests](#tests).
-
 ## FILES
 
 - Feature: [JoinVideoCall](../../../../../TutoringManagementSystem/Tutoring.Api/Features/LiveLessons/JoinVideoCall/)
@@ -107,17 +105,11 @@ The local `Tutoring.IntegrationTests.Features.LiveLessons.JoinVideoCall.JoinVide
 
 The suite contains scenarios for:
 
-- Tutor/student token issuance and a shared room name.
-- Join-window boundaries.
+- Distinct tutor and student tokens for the same room after the lesson enters `InProgress`.
+- `409 Lessons.VideoCallUnavailable` for a `Scheduled` lesson 10 minutes before its start, 5 minutes after its start, and 15 minutes after its planned end.
 - Conflict responses for `Cancelled`, `Completed`, and `Missed` lessons, with unchanged persisted status.
 - `404 Lessons.NotFoundForUser` for unknown lessons and unrelated participants.
 - Anonymous requests returning `401` and an administrator-only account returning `403`.
-
-### Current test mismatch
-
-`ParticipantsReceiveRoomScopedSignedTokens_ForScheduledAndInProgressLesson` first expects `200` for a newly scheduled lesson. The current handler returns `409` at that step, before the test starts the lesson and requests the student's token. `JoinWindow_IncludesBothBoundaries` also creates scheduled lessons and expects success at selected time boundaries; those success expectations conflict with the current status-only check.
-
-These tests document an older policy and must be reconciled with the intended rule before treating the suite as validation of the current implementation. This documentation change does not alter the handler or tests. No test run or live audio/video verification was performed for this documentation update.
 
 ## Participant names and local media connectivity
 
