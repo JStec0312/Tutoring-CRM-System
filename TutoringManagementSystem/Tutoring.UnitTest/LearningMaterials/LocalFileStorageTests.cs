@@ -10,6 +10,17 @@ public sealed class LocalFileStorageTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "tutoring-storage-tests", Guid.NewGuid().ToString("N"));
     private LocalFileStorage Storage() => new(Options.Create(new FileStorageOptions { RootPath = _root }), new TestEnvironment());
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("  ", false)]
+    [InlineData("../storage", true)]
+    [InlineData("/data/uploads", true)]
+    public void StorageOptions_ShouldRequireConfiguredPath(string path, bool expected)
+    {
+        var options = new FileStorageOptions { RootPath = path };
+        Assert.Equal(expected, FileStorageOptions.IsValid(options));
+    }
+
     [Fact]
     public async Task Save_ShouldRoundTripAndDelete()
     {

@@ -9,13 +9,15 @@ using Tutoring.Infrastructure.LiveKit;
 using DotNetEnv;
 using Tutoring.Api.Features.LiveLessons.Whiteboard;
 
-
-Env
-    .TraversePath()
-    .Load(Path.Combine(AppContext.BaseDirectory, ".env"));
-
 var runMigrations = args.Contains("--migrate", StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--migrate").ToArray());
+var isLocal = builder.Environment.IsEnvironment("Local");
+
+if (isLocal)
+{
+    Env.NoClobber().TraversePath().Load(Path.Combine(AppContext.BaseDirectory, ".env"));
+    ((IConfigurationRoot)builder.Configuration).Reload();
+}
 
 // Explicit deployment mode: no HTTP host, authentication, or messaging workers.
 if (runMigrations)
@@ -39,12 +41,11 @@ builder.Services.AddSerilog((services, loggerConfiguration) =>
         .WriteTo.Console();
 });
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
 
 const string expoDevelopmentCors = "ExpoDevelopment";
-var isLocal = builder.Environment.IsEnvironment("Local");
 if (isLocal)
 {
+    builder.Services.AddOpenApi();
     builder.Services.AddCors(options =>
         options.AddPolicy(expoDevelopmentCors, policy =>
             policy.WithOrigins("http://localhost:8081", "http://127.0.0.1:8081")
@@ -53,12 +54,6 @@ if (isLocal)
                 "X-Requested-With", "X-SignalR-User-Agent")
                 .WithExposedHeaders("Content-Disposition")
                 .AllowCredentials()));
-}
-
-if (builder.Environment.IsEnvironment("Dev") &&
-    builder.Configuration["FileStorage:RootPath"] != "/app/storage")
-{
-    throw new InvalidOperationException("Dev requires the upload volume at /app/storage.");
 }
 
 builder.Services.AddInfrastructure(builder.Configuration);

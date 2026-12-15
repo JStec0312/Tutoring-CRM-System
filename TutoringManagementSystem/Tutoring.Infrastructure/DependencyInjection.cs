@@ -43,7 +43,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.Configure<StudentInvitationOptions>(
             configuration.GetSection(StudentInvitationOptions.SectionName));
 
-        services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.SectionName)); 
+        services.AddOptions<FileStorageOptions>()
+            .Bind(configuration.GetSection(FileStorageOptions.SectionName))
+            .Validate(FileStorageOptions.IsValid, "FileStorage:RootPath must be configured.")
+            .ValidateOnStart();
         
         services.Configure<LiveKitOptions>(
             configuration.GetSection(LiveKitOptions.SectionName));
