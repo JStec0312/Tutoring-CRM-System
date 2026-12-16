@@ -7,6 +7,7 @@ using Tutoring.Api.Features.Students.GetStudentLesson;
 using Tutoring.Api.Features.Students.GetStudentLessons;
 using Tutoring.Domain.Billing;
 using Tutoring.Domain.Lessons;
+using Tutoring.Domain.Identity;
 using Tutoring.Domain.TutoringAgreements;
 using Tutoring.IntegrationTests.Infrastructure;
 
@@ -17,8 +18,10 @@ public sealed class StudentWorkspaceTests(IntegrationTestFixture fixture) : Less
 {
     protected override DateTimeOffset AgreementCreatedAtUtc { get; } = DateTimeOffset.UtcNow.AddDays(-30);
 
-    [Fact]
-    public async Task Agreements_ReturnOnlyTheStudentsAgreementsIncludingThoseWithoutLessons()
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Maria", "Kowalska")]
+    public async Task Agreements_ReturnOnlyTheStudentsAgreementsIncludingThoseWithoutLessons(string? firstName, string? lastName)
     {
         var tutor = await CreateTutorAsync("student-tutor@test.pl", "student-tutor");
         var student = await CreateStudentAsync("workspace-student@test.pl", "workspace-student");
@@ -28,6 +31,8 @@ public sealed class StudentWorkspaceTests(IntegrationTestFixture fixture) : Less
         await ExecuteDbAsync(async db =>
         {
             var entity = await db.TutoringAgreements.SingleAsync(item => item.Id == new TutoringAgreementId(agreement));
+            var account = await db.UserAccounts.SingleAsync(item => item.Email.Value == tutor.Email);
+            account.UpdateProfile(new PersonalProfile("student-tutor", firstName, lastName, null));
             entity.UpdateTutoringAgreementDetails(null, "Tutor private notes");
             await db.SaveChangesAsync();
         });
@@ -36,7 +41,10 @@ public sealed class StudentWorkspaceTests(IntegrationTestFixture fixture) : Less
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var item = Assert.Single((await response.Content.ReadFromJsonAsync<StudentAgreementResponse[]>())!);
         Assert.Equal(agreement, item.AgreementId);
-        Assert.Equal("Tutor", item.TutorFirstName);
+        Assert.Equal("student-tutor", item.TutorUserName);
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("tutorFirstName", json);
+        Assert.DoesNotContain("tutorLastName", json);
         Assert.Equal(100m, item.HourlyRate);
         Assert.Equal("PLN", item.Currency);
         Assert.DoesNotContain("Tutor private notes", await response.Content.ReadAsStringAsync());
@@ -68,6 +76,9 @@ public sealed class StudentWorkspaceTests(IntegrationTestFixture fixture) : Less
         Assert.Equal("Quadratic equations", result.PlannedTopic);
         Assert.Equal("School trip", result.CancellationReason);
         Assert.Equal("Cancelled", result.Status);
+        Assert.Equal("lesson-tutor", result.TutorUserName);
+        Assert.DoesNotContain("tutorFirstName", await details.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("tutorLastName", await details.Content.ReadAsStringAsync());
         Assert.Equal(150m, result.EstimatedAmount);
         Assert.DoesNotContain("Private observation", await details.Content.ReadAsStringAsync());
 

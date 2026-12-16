@@ -14,6 +14,7 @@ public sealed class GetTutorLessonHandler(TutoringDbContext db)
         var lesson = await db.Lessons.AsNoTracking()
             .Include(lesson => lesson.Note)
             .Include(lesson => lesson.Agreement).ThenInclude(agreement => agreement.Student)
+            .Include(lesson => lesson.Agreement).ThenInclude(agreement => agreement.Tutor).ThenInclude(tutor => tutor.Account)
             .SingleOrDefaultAsync(lesson => lesson.Id == request.LessonId &&
                 lesson.Agreement.Tutor.UserAccountId == request.AccountId, cancellationToken)
             ?? throw new LessonNotFoundException(request.AccountId.Value, request.LessonId.Value);
@@ -23,7 +24,7 @@ public sealed class GetTutorLessonHandler(TutoringDbContext db)
             lesson.Id.Value, agreement.Id.Value, lesson.LessonSeriesId?.Value,
             agreement.AgreementTitle.Value, agreement.Subject.Name,
             lesson.TimeSlot.StartsAtUtc, lesson.TimeSlot.EndsAtUtc, lesson.Status.ToString(),
-            agreement.StudentId.Value, agreement.Student.DisplayName.Value, agreement.TutorId.Value, null, null),
+            agreement.StudentId.Value, agreement.Student.DisplayName.Value, agreement.TutorId.Value, agreement.Tutor.Account.Profile.UserName),
             agreement.HourlyRate);
 
         var note = lesson.Note;

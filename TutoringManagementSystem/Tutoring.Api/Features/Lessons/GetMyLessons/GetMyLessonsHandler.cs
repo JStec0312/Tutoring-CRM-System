@@ -59,8 +59,7 @@ public sealed class GetMyLessonsHandler(TutoringDbContext db, TimeProvider clock
             .Select(lesson => new LessonListItemResponse(lesson.Id.Value, lesson.TutoringAgreementId.Value,
                 lesson.Agreement.Subject.Name, lesson.PlannedTopic, lesson.TimeSlot.StartsAtUtc, lesson.TimeSlot.EndsAtUtc,
                 lesson.Status.ToString(), lesson.CancellationReason == null ? null : lesson.CancellationReason.Text,
-                lesson.Agreement.Student.DisplayName.Value, lesson.Agreement.Tutor.Account.Profile.FirstName,
-                lesson.Agreement.Tutor.Account.Profile.LastName, new List<LessonListChargeResponse>()))
+                lesson.Agreement.Student.DisplayName.Value, lesson.Agreement.Tutor.Account.Profile.UserName, new List<LessonListChargeResponse>()))
             .ToListAsync(cancellationToken);
 
         var lessonIds = items.Select(item => new LessonId(item.LessonId)).ToArray();

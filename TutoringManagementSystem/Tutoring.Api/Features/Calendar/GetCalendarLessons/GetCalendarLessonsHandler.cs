@@ -66,8 +66,7 @@ public sealed class GetCalendarLessonsHandler(
                 lesson.Agreement.Student.Id.Value,
                 lesson.Agreement.Student.DisplayName.Value,
                 lesson.Agreement.Tutor.Id.Value,
-                lesson.Agreement.Tutor.Account.Profile.FirstName,
-                lesson.Agreement.Tutor.Account.Profile.LastName),
+                lesson.Agreement.Tutor.Account.Profile.UserName),
                 Rate = request.TutorOnly ? lesson.Agreement.HourlyRate : null
             })
             .ToListAsync(cancellationToken);

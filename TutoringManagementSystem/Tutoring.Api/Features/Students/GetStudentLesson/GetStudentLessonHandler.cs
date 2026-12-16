@@ -27,7 +27,7 @@ public sealed class GetStudentLessonHandler(TutoringDbContext db)
         return new StudentLessonDetailsResponse(lesson.Id.Value, agreement.Id.Value,
             agreement.Subject.Name, lesson.TimeSlot.StartsAtUtc, lesson.TimeSlot.EndsAtUtc,
             lesson.Status.ToString(), lesson.PlannedTopic, lesson.CancellationReason?.Text,
-            agreement.Tutor.Account.Profile.FirstName, agreement.Tutor.Account.Profile.LastName,
+            agreement.Tutor.Account.Profile.UserName,
             estimate?.Amount, estimate?.Currency.Code);
     }
 }

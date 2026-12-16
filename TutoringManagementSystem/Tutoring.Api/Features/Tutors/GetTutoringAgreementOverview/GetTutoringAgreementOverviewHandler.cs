@@ -27,7 +27,8 @@ public sealed class GetTutoringAgreementOverviewHandler(TutoringDbContext db, Ti
                 agreement.Status,
                 agreement.HourlyRate,
                 agreement.PrivateNotes,
-                agreement.TutorId
+                agreement.TutorId,
+                TutorUserName = agreement.Tutor.Account.Profile.UserName
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new TutoringAgreementNotFoundByIdException(request.AccountId.Value, request.AgreementId.Value);
@@ -50,7 +51,7 @@ public sealed class GetTutoringAgreementOverviewHandler(TutoringDbContext db, Ti
             next.Id.Value, request.AgreementId.Value, next.LessonSeriesId?.Value,
             agreement.Title, agreement.Subject, next.TimeSlot.StartsAtUtc, next.TimeSlot.EndsAtUtc,
             nameof(LessonStatus.Scheduled), agreement.StudentId.Value, agreement.StudentName,
-            agreement.TutorId.Value, null, null), agreement.HourlyRate);
+            agreement.TutorId.Value, agreement.TutorUserName), agreement.HourlyRate);
 
         return new TutoringAgreementOverviewResponse(
             agreement.StudentId.Value, agreement.StudentName, agreement.Subject, agreement.Status.ToString(),

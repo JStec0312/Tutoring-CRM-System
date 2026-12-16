@@ -76,6 +76,7 @@ public sealed class GetCalendarLessonsTests(
         Assert.Equal(student.StudentId, overview.StudentId);
         Assert.Equal(1, overview.MaterialCount);
         Assert.Equal(lessonId, overview.NextLesson?.LessonId);
+        Assert.Equal("tutor", overview.NextLesson?.TutorUserName);
         Assert.Equal(75m, overview.NextLesson?.EstimatedAmount);
 
         var lessonResponse = await Client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, lessonPath, tutor.AccessToken));
@@ -83,6 +84,7 @@ public sealed class GetCalendarLessonsTests(
         var lesson = await lessonResponse.Content.ReadFromJsonAsync<TutorLessonResponse>();
         Assert.NotNull(lesson);
         Assert.Equal("Linear equations", lesson.Note?.Topic);
+        Assert.Equal("tutor", lesson.Lesson.TutorUserName);
 
         foreach (var path in new[] { overviewPath, lessonPath })
         {
@@ -168,8 +170,10 @@ public sealed class GetCalendarLessonsTests(
         Assert.Equal(student.StudentId, lesson.StudentId);
         Assert.Equal("student", lesson.StudentDisplayName);
         Assert.Equal(tutor.TutorId, lesson.TutorId);
-        Assert.Equal("Tutor", lesson.TutorFirstName);
-        Assert.Equal("Test", lesson.TutorLastName);
+        Assert.Equal("tutor", lesson.TutorUserName);
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("tutorFirstName", json);
+        Assert.DoesNotContain("tutorLastName", json);
     }
 
     [Fact]

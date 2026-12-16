@@ -4,7 +4,7 @@ public sealed record LessonPageResponse(IReadOnlyList<LessonListItemResponse> It
 
 public sealed record LessonListItemResponse(Guid LessonId, Guid TutoringAgreementId, string Subject,
     string? PlannedTopic, DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc, string Status,
-    string? CancellationReason, string StudentDisplayName, string? TutorFirstName, string? TutorLastName,
+    string? CancellationReason, string StudentDisplayName, string TutorUserName,
     IReadOnlyList<LessonListChargeResponse> Charges);
 
 public sealed record LessonListChargeResponse(Guid ChargeId, Guid LessonId, decimal Amount,

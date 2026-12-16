@@ -30,7 +30,9 @@ public sealed class GetCurrentLessonTests(IntegrationTestFixture fixture) : Less
         });
 
         Assert.Equal(lessonId, (await ReadAsync(true, tutor.AccessToken)).Lesson!.LessonId);
-        Assert.Equal(lessonId, (await ReadAsync(false, student.AccessToken)).Lesson!.LessonId);
+        var current = (await ReadAsync(false, student.AccessToken)).Lesson!;
+        Assert.Equal(lessonId, current.LessonId);
+        Assert.Equal("current-tutor", current.TutorUserName);
         Assert.Null((await ReadAsync(false, outsider.AccessToken)).Lesson);
     }
 
@@ -71,6 +73,9 @@ public sealed class GetCurrentLessonTests(IntegrationTestFixture fixture) : Less
     {
         using var response = await GetAsync($"/api/lessons/current?tutorOnly={tutorOnly}", token);
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("tutorFirstName", json);
+        Assert.DoesNotContain("tutorLastName", json);
         return (await response.Content.ReadFromJsonAsync<CurrentLessonResponse>())!;
     }
 

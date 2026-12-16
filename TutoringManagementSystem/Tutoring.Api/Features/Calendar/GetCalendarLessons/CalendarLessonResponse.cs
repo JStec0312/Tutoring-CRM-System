@@ -12,7 +12,6 @@ public sealed record CalendarLessonResponse(
     Guid StudentId,
     string StudentDisplayName,
     Guid TutorId,
-    string? TutorFirstName,
-    string? TutorLastName,
+    string TutorUserName,
     decimal? EstimatedAmount = null,
     string? Currency = null);

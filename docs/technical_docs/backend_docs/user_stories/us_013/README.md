@@ -84,8 +84,7 @@ Example response:
     "studentId": "1e1cbab7-e4de-40fa-ad24-d33af715dc49",
     "studentDisplayName": "student",
     "tutorId": "db45b95d-da9b-45b2-a969-cad202dc88da",
-    "tutorFirstName": "Tutor",
-    "tutorLastName": "Test",
+    "tutorUserName": "tutor",
     "estimatedAmount": null,
     "currency": null
   }

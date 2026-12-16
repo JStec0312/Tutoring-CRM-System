@@ -36,6 +36,7 @@ public sealed class GetMyLessonsTests(IntegrationTestFixture fixture) : LessonIn
             Assert.Equal(5, first.TotalCount);
             Assert.Equal(2, first.Items.Count);
             Assert.Equal(2, second.Page);
+            Assert.All(first.Items.Concat(second.Items), item => Assert.Equal("page-tutor", item.TutorUserName));
             Assert.Empty(first.Items.Select(item => item.LessonId).Intersect(second.Items.Select(item => item.LessonId)));
             Assert.All(first.Items.Concat(second.Items), item => Assert.Equal(agreement, item.TutoringAgreementId));
             var clamped = await ReadAsync($"?page=2147483647&pageSize=2&tutorOnly={tutorOnly}", token);
@@ -158,6 +159,9 @@ public sealed class GetMyLessonsTests(IntegrationTestFixture fixture) : LessonIn
     {
         using var response = await GetAsync("/api/lessons" + query, token);
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("tutorFirstName", json);
+        Assert.DoesNotContain("tutorLastName", json);
         return (await response.Content.ReadFromJsonAsync<LessonPageResponse>())!;
     }
 

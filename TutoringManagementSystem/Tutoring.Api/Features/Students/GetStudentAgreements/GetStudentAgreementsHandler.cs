@@ -15,8 +15,7 @@ public sealed class GetStudentAgreementsHandler(TutoringDbContext db)
             .OrderBy(agreement => agreement.Subject.Name).ThenBy(agreement => agreement.Id)
             .Select(agreement => new StudentAgreementResponse(
                 agreement.Id.Value, agreement.AgreementTitle.Value, agreement.Subject.Name,
-                agreement.Status.ToString(), agreement.Tutor.Account.Profile.FirstName,
-                agreement.Tutor.Account.Profile.LastName,
+                agreement.Status.ToString(), agreement.Tutor.Account.Profile.UserName,
                 agreement.HourlyRate == null ? null : agreement.HourlyRate.PricePerHour.Amount,
                 agreement.HourlyRate == null ? null : agreement.HourlyRate.PricePerHour.Currency.Code))
             .ToListAsync(cancellationToken);
