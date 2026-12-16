@@ -35,3 +35,4 @@ jobs:
           done
           docker compose --profile tools --env-file deployment/dev/tests/compose.env.example -f deployment/dev/compose.yaml config --quiet
           python3 -m unittest discover -s deployment/dev/tests -v
+          python3 -m unittest discover -s .github/scripts -v

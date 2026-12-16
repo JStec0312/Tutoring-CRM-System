@@ -48,12 +48,12 @@ if args[0] == "compose":
             if component not in ('api', 'web'): continue
             runtime[component] = {"revision": release["DEV_" + component.upper() + "_REVISION"], "image": release["DEV_" + component.upper() + "_IMAGE"]}
         (root / "runtime").write_text(json.dumps(runtime))
-        if os.environ.get("FAIL_PHASE") == "up" and any(runtime[c]["revision"] == "b" * 40 for c in services if c in runtime): sys.exit(1)
+        if os.environ.get("FAIL_PHASE") == "up" and any(runtime[c]["revision"] == os.environ.get("FAIL_REVISION", "b" * 40) for c in services if c in runtime): sys.exit(1)
 elif args[0] == "run":
     component = "api" if "tutoring-api-dev" in args[-1] else "web"
     runtime = json.loads((root / "runtime").read_text())
     if os.environ.get("UNAVAILABLE") == component: sys.exit(1)
-    if runtime[component]["revision"] == "b" * 40 and os.environ.get("FAIL_PHASE") == "health": sys.exit(1)
+    if runtime[component]["revision"] == os.environ.get("FAIL_REVISION", "b" * 40) and os.environ.get("FAIL_PHASE") == "health": sys.exit(1)
     if "%{http_code}" in args: print("401", end="")
     elif args[-1].endswith("/release.json"): print(json.dumps({"revision": runtime["web"]["revision"]}, separators=(",", ":")), end="")
 '''
@@ -155,7 +155,6 @@ class ReleaseTests(unittest.TestCase):
         result = self.deploy("api")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_current(api=NEW)
-        self.assertEqual(self.read("previous-api.env"), self.current)
         self.assertFalse((self.state / "previous-web.env").exists())
         for call in self.calls():
             if "up" in call or "pull" in call:
@@ -169,7 +168,6 @@ class ReleaseTests(unittest.TestCase):
         result = self.deploy("web", unavailable="api")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_current(web=NEW)
-        self.assertEqual(self.read("previous-web.env"), self.current)
         self.assertFalse((self.state / "previous-api.env").exists())
         for call in self.calls():
             if "up" in call or "pull" in call:
@@ -184,7 +182,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.calls(), [])
         self.assert_current()
 
-    def test_pull_failure_keeps_running_release_and_history(self):
+    def test_pull_failure_keeps_running_release(self):
         self.assertNotEqual(self.deploy(failure="pull").returncode, 0)
         self.assert_current()
         self.assertFalse(any("up" in call for call in self.calls()))
@@ -211,39 +209,53 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.calls(), [])
         self.assert_current()
 
-    def test_api_rollback_preserves_newer_web_and_can_be_reversed(self):
+    def test_deploy_older_api_build_preserves_newer_web(self):
         self.assertEqual(self.deploy("api").returncode, 0)
         self.assertEqual(self.deploy("web").returncode, 0)
         before = len(self.calls())
-        result = self.run_release("rollback", "api")
+        result = self.run_release("deploy", "api", OLD, OLD_DIGEST, "skip")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_current(api=OLD, web=NEW)
         for call in self.calls()[before:]:
-            if "up" in call: self.assertEqual(call[-1], "api")
+            if "up" in call:
+                self.assertEqual(call[-1], "api")
             self.assertNotIn("migrations", call)
-        self.assertEqual(self.run_release("rollback", "api").returncode, 0)
+        self.assertEqual(self.deploy("api").returncode, 0)
         self.assert_current(api=NEW, web=NEW)
 
-    def test_web_rollback_preserves_newer_api(self):
+    def test_deploy_older_web_build_preserves_newer_api(self):
         self.assertEqual(self.deploy("web").returncode, 0)
         self.assertEqual(self.deploy("api").returncode, 0)
-        result = self.run_release("rollback", "web")
+        result = self.run_release("deploy", "web", OLD, OLD_DIGEST, "skip")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_current(api=NEW, web=OLD)
 
-    def test_other_component_history_cannot_be_used_for_rollback(self):
-        self.assertEqual(self.deploy("web").returncode, 0)
-        before = len(self.calls())
-        self.assertNotEqual(self.run_release("rollback", "api").returncode, 0)
-        self.assertEqual(len(self.calls()), before)
-        self.assert_current(web=NEW)
+    def test_failed_older_api_deploy_recovers_current_image_and_compose(self):
+        candidate = copy.deepcopy(self.compose_model)
+        candidate['services']['livekit'] = {'image': 'livekit:test'}
+        self.assertEqual(self.deploy(compose_payload=json.dumps(candidate)).returncode, 0)
+        self.env['FAIL_REVISION'] = OLD
+        for phase in ('up', 'health'):
+            with self.subTest(phase=phase):
+                result = self.run_release("deploy", "api", OLD, OLD_DIGEST, "skip",
+                                          compose_payload=json.dumps(self.compose_model), failure=phase)
+                self.assertNotEqual(result.returncode, 0)
+                self.assert_current(api=NEW)
+                self.assertEqual(json.loads(self.active_compose.read_text()), candidate)
+        self.assertTrue(any('up' in call and 'livekit' in call for call in self.calls()))
 
-    def test_redeploy_same_component_keeps_its_previous_history(self):
+    def test_manual_rollback_is_rejected_before_docker(self):
+        for component in ("api", "web"):
+            with self.subTest(component=component):
+                result = self.run_release("rollback", component)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.calls(), [])
+                self.assert_current()
+
+    def test_redeploy_same_component_preserves_other_component(self):
         self.assertEqual(self.deploy("api").returncode, 0)
-        previous = self.read("previous-api.env")
         self.assertEqual(self.deploy("web").returncode, 0)
         self.assertEqual(self.deploy("api").returncode, 0)
-        self.assertEqual(self.read("previous-api.env"), previous)
         self.assert_current(api=NEW, web=NEW)
         self.assertIn(DIGEST, (self.dev / "web-api" / ".env").read_text())
 
@@ -254,7 +266,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(self.calls(), [])
 
     def test_dispatch_rejects_shell_extra_arguments_and_web_migrations(self):
-        for command in ("bash", "deploy abc", "rollback; id", "rollback api extra", "rollback ../api", "rollback config", f"deploy api {NEW} {DIGEST} skip", f"deploy web {NEW} {DIGEST} skip {DIGEST}", f"deploy web {NEW} {DIGEST} compatible", f"deploy api {NEW} {DIGEST} skip {DIGEST} extra"):
+        for command in ("bash", "deploy abc", "rollback; id", "rollback api extra", "rollback ../api", "rollback config", "rollback api", "rollback web", f"deploy api {NEW} {DIGEST} skip", f"deploy web {NEW} {DIGEST} skip {DIGEST}", f"deploy web {NEW} {DIGEST} compatible", f"deploy api {NEW} {DIGEST} skip {DIGEST} extra"):
             with self.subTest(command=command):
                 result = subprocess.run(["bash", str(SOURCE / "dispatch.sh")], env={**self.env, "SSH_ORIGINAL_COMMAND": command}, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 2, result.stderr)
@@ -262,22 +274,19 @@ class ReleaseTests(unittest.TestCase):
 
     def test_dispatch_passes_only_validated_component_command(self):
         for component in ("web", "api"):
-            deploy_command = f"deploy {component} {NEW} {DIGEST} skip"
-            if component == 'api':
-                deploy_command += ' ' + DIGEST
-            for command in (deploy_command, f"rollback {component}"):
-                with self.subTest(command=command):
-                    result = subprocess.run(["bash", str(SOURCE / "dispatch.sh")], env={**self.env, "SSH_ORIGINAL_COMMAND": command}, capture_output=True, text=True)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    controller = "/usr/local/sbin/tutoring-dev-release-api"
-                    if component == "web":
-                        controller = "/usr/local/sbin/tutoring-dev-release-client"
-                    expected = ["-n", controller, "rollback"]
-                    if command.startswith("deploy"):
-                        expected = ["-n", controller, "deploy", NEW, DIGEST]
-                        if component == 'api':
-                            expected.append(DIGEST)
-                    self.assertEqual(json.loads((self.root / "sudo.json").read_text()), expected)
+            with self.subTest(component=component):
+                command = f"deploy {component} {NEW} {DIGEST} skip"
+                controller = "/usr/local/sbin/tutoring-dev-release-client"
+                expected = ["-n", controller, "deploy", NEW, DIGEST]
+                if component == 'api':
+                    command += ' ' + DIGEST
+                    expected[1] = "/usr/local/sbin/tutoring-dev-release-api"
+                    expected.append(DIGEST)
+                result = subprocess.run(["bash", str(SOURCE / "dispatch.sh")],
+                                        env={**self.env, "SSH_ORIGINAL_COMMAND": command},
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads((self.root / "sudo.json").read_text()), expected)
 
     def test_api_release_preserves_client_env_and_api_settings(self):
         client_before = (self.dev / "web-client" / ".env").read_text()
@@ -285,7 +294,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((self.dev / "web-client" / ".env").read_text(), client_before)
         self.assertIn("MOCK=1", (self.dev / "web-api" / ".env").read_text())
 
-    def test_api_compose_change_starts_new_services_and_saves_matching_pair(self):
+    def test_api_compose_change_starts_new_services_and_saves_recovery_backup(self):
         candidate = copy.deepcopy(self.compose_model)
         candidate['services']['livekit'] = {'image': 'livekit:test'}
         candidate['services']['cache'] = {'image': 'cache:test'}
@@ -295,29 +304,33 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_current(api=NEW)
         self.assertEqual(json.loads(self.active_compose.read_text()), candidate)
-        self.assertEqual((self.state / 'previous-api-compose.yaml').read_bytes(), original_compose)
-        self.assertEqual(self.read('previous-api.env'), self.current)
+        backups = list(self.state.glob('api-backup.*'))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual((backups[0] / 'compose.yaml').read_bytes(), original_compose)
         startup = [call for call in self.calls() if 'up' in call]
         self.assertIn('livekit', startup[-1])
         self.assertIn('cache', startup[-1])
         self.assertNotIn('migrations', startup[-1])
         self.assertIn('--no-deps', startup[-1])
 
-    def test_api_rollback_restores_compose_and_image_without_rolling_back_web(self):
+    def test_older_api_build_restores_compose_and_image_without_changing_web(self):
         candidate = copy.deepcopy(self.compose_model)
         candidate['services']['livekit'] = {'image': 'livekit:test'}
+        candidate['volumes']['cache'] = {'name': 'new-cache-volume'}
+        candidate['networks']['extra'] = {'name': 'new-network'}
         self.assertEqual(self.deploy(compose_payload=json.dumps(candidate)).returncode, 0)
         self.assertEqual(self.deploy('web').returncode, 0)
-        result = self.run_release('rollback', 'api')
+        result = self.run_release('deploy', 'api', OLD, OLD_DIGEST, 'skip',
+                                  compose_payload=json.dumps(self.compose_model))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_current(api=OLD, web=NEW)
         self.assertEqual(json.loads(self.active_compose.read_text()), self.compose_model)
         self.assertTrue(any('stop' in call and call[-1] == 'livekit' for call in self.calls()))
-        self.assertEqual(self.run_release('rollback', 'api').returncode, 0)
+        self.assertFalse(any('down' in call or 'rm' in call for call in self.calls()))
+        self.assertEqual(self.deploy(compose_payload=json.dumps(candidate)).returncode, 0)
         self.assert_current(api=NEW, web=NEW)
-        self.assertEqual(json.loads(self.active_compose.read_text()), candidate)
 
-    def test_failed_compose_deployment_restores_image_compose_and_history(self):
+    def test_failed_compose_deployment_restores_image_compose_and_settings(self):
         candidate = copy.deepcopy(self.compose_model)
         candidate['services']['livekit'] = {'image': 'livekit:test'}
         original_env = (self.dev / 'web-api' / '.env').read_bytes()
@@ -363,31 +376,30 @@ class ReleaseTests(unittest.TestCase):
                 self.assert_current()
         self.assertFalse(any('up' in call for call in self.calls()))
 
-    def test_compose_only_change_is_rollbackable_and_identical_redeploy_keeps_pair(self):
+    def test_compose_only_change_can_be_reverted_by_deploying_saved_compose(self):
         self.assertEqual(self.deploy().returncode, 0)
         candidate = copy.deepcopy(self.compose_model)
         candidate['services']['api']['environment'] = {'UPDATED': 'yes'}
         self.assertEqual(self.deploy(compose_payload=json.dumps(candidate)).returncode, 0)
-        previous = (self.state / 'previous-api-compose.yaml').read_bytes()
-        self.assertEqual(self.deploy().returncode, 0)
-        self.assertEqual((self.state / 'previous-api-compose.yaml').read_bytes(), previous)
-        self.assertEqual(self.run_release('rollback', 'api').returncode, 0)
+        self.assertEqual(self.deploy(compose_payload=json.dumps(self.compose_model)).returncode, 0)
         self.assert_current(api=NEW)
         self.assertEqual(json.loads(self.active_compose.read_text()), self.compose_model)
 
-    def test_image_only_history_cannot_be_used_as_a_paired_rollback(self):
+    def test_old_rollback_history_is_not_used_by_deploy(self):
         self.save(self.state / 'previous-api.env', self.current)
-        self.assertNotEqual(self.run_release('rollback', 'api').returncode, 0)
-        self.assertEqual(self.calls(), [])
+        (self.state / 'previous-api-compose.yaml').write_text('invalid history')
+        result = self.deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_current(api=NEW)
 
-    def test_existing_additional_service_image_can_change_and_roll_back(self):
+    def test_existing_additional_service_can_use_an_older_build_image(self):
         candidate = copy.deepcopy(self.compose_model)
         candidate['services']['livekit'] = {'image': 'livekit:first'}
         self.assertEqual(self.deploy(compose_payload=json.dumps(candidate)).returncode, 0)
         updated = copy.deepcopy(candidate)
         updated['services']['livekit']['image'] = 'livekit:second'
         self.assertEqual(self.deploy(compose_payload=json.dumps(updated)).returncode, 0)
-        result = self.run_release('rollback', 'api')
+        result = self.deploy(compose_payload=json.dumps(candidate))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(self.active_compose.read_text()), candidate)
 

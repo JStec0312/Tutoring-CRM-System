@@ -58,11 +58,6 @@ case "$action" in
         check_release "$STATE_DIR/current.env"
         exit
         ;;
-    rollback)
-        [[ $# == 1 ]] || fail "Expected rollback."
-        [[ -s "$STATE_DIR/previous-api.env" && -s "$STATE_DIR/previous-api-compose.yaml" ]] \
-            || fail "No previous paired API image and Compose release."
-        ;;
     deploy)
         [[ $# == 4 ]] || fail "Expected deploy revision image-digest compose-checksum."
         revision="$2"
@@ -70,7 +65,7 @@ case "$action" in
         [[ "$revision" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ \
             && "$4" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "Invalid release arguments."
         ;;
-    *) fail "Expected deploy, rollback or status." ;;
+    *) fail "Expected deploy or status." ;;
 esac
 
 temporary=$(mktemp -d "$STATE_DIR/api-release.XXXXXX")
@@ -80,21 +75,17 @@ cleanup() {
 }
 trap cleanup EXIT
 candidate="$temporary/compose.yaml"
-if [[ "$action" == deploy ]]; then
-    head -c 262145 > "$candidate"
-    [[ -s "$candidate" && $(wc -c < "$candidate") -le 262144 ]] || fail "Invalid Compose size."
-    checksum=$(sha256sum "$candidate")
-    [[ "sha256:${checksum%% *}" == "$4" ]] || fail "Compose checksum mismatch."
-else
-    cp "$STATE_DIR/previous-api-compose.yaml" "$candidate"
-fi
+head -c 262145 > "$candidate"
+[[ -s "$candidate" && $(wc -c < "$candidate") -le 262144 ]] || fail "Invalid Compose size."
+checksum=$(sha256sum "$candidate")
+[[ "sha256:${checksum%% *}" == "$4" ]] || fail "Compose checksum mismatch."
 
 # Replace only API image metadata, preserving the current web release.
-python3 - "$STATE_DIR" "$action" "$IMAGE_PREFIX" "$revision" "$digest" <<'PY'
+python3 - "$STATE_DIR" "$IMAGE_PREFIX" "$revision" "$digest" <<'PY'
 import sys
 from pathlib import Path
 folder = Path(sys.argv[1])
-action, prefix, revision, digest = sys.argv[2:]
+prefix, revision, digest = sys.argv[2:]
 
 def read_release(path):
     values = dict(line.split('=', 1) for line in path.read_text().splitlines())
@@ -105,13 +96,8 @@ def read_release(path):
     return values
 
 values = read_release(folder / 'current.env')
-if action == 'rollback':
-    previous = read_release(folder / 'previous-api.env')
-    values['DEV_API_IMAGE'] = previous['DEV_API_IMAGE']
-    values['DEV_API_REVISION'] = previous['DEV_API_REVISION']
-else:
-    values['DEV_API_IMAGE'] = prefix + '-api@' + digest
-    values['DEV_API_REVISION'] = revision
+values['DEV_API_IMAGE'] = prefix + '-api@' + digest
+values['DEV_API_REVISION'] = revision
 keys = ('DEV_API_REVISION', 'DEV_WEB_REVISION', 'DEV_API_IMAGE', 'DEV_WEB_IMAGE')
 (folder / 'target.env').write_text(''.join(key + '=' + values[key] + '\n' for key in keys))
 PY
@@ -120,7 +106,7 @@ PY
 compose "$STATE_DIR/current.env" "$active_compose" --profile tools config --format json > "$temporary/active.json"
 compose "$STATE_DIR/target.env" "$candidate" --profile tools config --quiet
 compose "$STATE_DIR/target.env" "$candidate" --profile tools config --format json > "$temporary/candidate.json"
-python3 - "$temporary" "$STATE_DIR/target.env" "$action" <<'PY'
+python3 - "$temporary" "$STATE_DIR/target.env" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -128,7 +114,6 @@ folder = Path(sys.argv[1])
 active = json.loads((folder / 'active.json').read_text())
 candidate = json.loads((folder / 'candidate.json').read_text())
 release = dict(line.split('=', 1) for line in Path(sys.argv[2]).read_text().splitlines())
-rollback = sys.argv[3] == 'rollback'
 
 def require(condition, message):
     if not condition:
@@ -137,16 +122,16 @@ def require(condition, message):
 for key in ('volumes', 'networks'):
     for name, definition in active.get(key, {}).items():
         updated = candidate.get(key, {}).get(name)
-        if updated is None and rollback:
+        if updated is None:
             continue
         require(updated == definition, 'Existing volume/network definitions must stay unchanged.')
 required = {'sqlserver', 'rabbitmq', 'migrations', 'api'}
 require(required <= set(candidate['services']), 'Missing required DEV service.')
 for name, service in active['services'].items():
     updated = candidate['services'].get(name)
-    if updated is None and rollback and name not in required:
+    if updated is None and name not in required:
         continue
-    require(updated is not None, 'Existing services cannot be removed during deployment.')
+    require(updated is not None, 'Required services cannot be removed during deployment.')
     require(updated.get('volumes', []) == service.get('volumes', []), 'Existing service storage must stay unchanged.')
     if name in ('sqlserver', 'rabbitmq'):
         require(updated.get('image') == service.get('image'), 'Database/broker image upgrades require maintenance.')
@@ -180,11 +165,6 @@ backup=$(mktemp -d "$STATE_DIR/api-backup.XXXXXX")
 cp -p "$active_compose" "$backup/compose.yaml"
 cp -p "$STATE_DIR/current.env" "$backup/current.env"
 cp -p "$DEV_DIR/web-api/.env" "$backup/api.env"
-for file in previous-api.env previous-api-compose.yaml; do
-    if [[ -f "$STATE_DIR/$file" ]]; then
-        cp -p "$STATE_DIR/$file" "$backup/$file"
-    fi
-done
 
 publish_compose() {
     install -o root -g root -m 600 "$1" "$active_compose.new" || return 1
@@ -210,13 +190,6 @@ restore() {
     publish_compose "$backup/compose.yaml" || fail "CRITICAL: cannot restore Compose. Backup: $backup"
     cp -p "$backup/current.env" "$STATE_DIR/current.env"
     cp -p "$backup/api.env" "$DEV_DIR/web-api/.env"
-    for file in previous-api.env previous-api-compose.yaml; do
-        if [[ -f "$backup/$file" ]]; then
-            cp -p "$backup/$file" "$STATE_DIR/$file"
-        else
-            rm -f -- "$STATE_DIR/$file"
-        fi
-    done
     apply_release "$STATE_DIR/current.env" "${old_services[@]}" \
         || fail "CRITICAL: recovery failed. Inspect DEV manually. Backup: $backup"
     fail "Previous API image and Compose restored; database schema/data were not reverted."
@@ -236,14 +209,6 @@ apply_target() {
 trap restore HUP INT TERM
 if ! apply_target; then
     restore
-fi
-
-# Store a pair only after readiness passes. Identical redeploys keep rollback history.
-if [[ "$changed" == true ]] || ! cmp -s "$STATE_DIR/current.env" "$STATE_DIR/target.env"; then
-    install -o root -g root -m 600 "$backup/compose.yaml" "$STATE_DIR/previous-api-compose.yaml.new" || restore
-    mv -f "$STATE_DIR/previous-api-compose.yaml.new" "$STATE_DIR/previous-api-compose.yaml" || restore
-    cp "$backup/current.env" "$STATE_DIR/previous-api.env.new" || restore
-    mv -f "$STATE_DIR/previous-api.env.new" "$STATE_DIR/previous-api.env" || restore
 fi
 
 # Keep manual Compose commands on the verified API image; runtime secrets are retained.

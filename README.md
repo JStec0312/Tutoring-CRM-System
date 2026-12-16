@@ -32,6 +32,6 @@ Existing issues remain at their original URLs in this repository. Open new backe
 
 ## Deployment
 
-**API CI** runs on pushes to `dev` and PRs targeting `dev`. **Deploy API** and **Rollback API** are separate manual workflows restricted to `dev`, without component or migration inputs. Deploy reruns CI for the selected commit and always skips migrations. See the [API workflow walkthrough](docs/api-deployment.md). Web deployment lives in the mobile repository. [Server controller documentation](deployment/dev/README.md) covers the common lock and image history.
+**API CI** runs on pushes to `dev` and PRs targeting `dev`. **Build API** checks a `dev` commit and publishes its image and saved Compose. **Deploy API** accepts its build ID and deploys that exact pair without rebuilding. To return to an older version, deploy its build ID through the same workflow. Deployment always skips migrations and automatically restores the running version if it fails. See the [API workflow walkthrough](docs/api-deployment.md). Web deployment lives in the mobile repository. [Server controller documentation](deployment/dev/README.md) covers the common lock and failure recovery.
 
 See [split and cutover status](docs/repository-split.md) before merging this migration.

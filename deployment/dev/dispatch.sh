@@ -9,14 +9,10 @@ case "$component" in
     *) echo "Expected component api or web." >&2; exit 2 ;;
 esac
 
-if [[ "$action" == rollback && -z "$revision$digest$migrations$compose_checksum$extra" ]]; then
-    exec sudo -n "$controller" rollback
-fi
-
 if [[ "$action" != deploy || ! "$revision" =~ ^[0-9a-f]{40}$ \
    || ! "$digest" =~ ^sha256:[0-9a-f]{64}$ \
    || "$migrations" != skip || -n "$extra" ]]; then
-    echo "Expected deploy api REVISION DIGEST skip COMPOSE_CHECKSUM, deploy web REVISION DIGEST skip, or rollback api|web." >&2
+    echo "Expected deploy api REVISION DIGEST skip COMPOSE_CHECKSUM, deploy web REVISION DIGEST skip." >&2
     exit 2
 fi
 
