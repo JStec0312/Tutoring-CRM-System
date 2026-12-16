@@ -32,6 +32,6 @@ Existing issues remain at their original URLs in this repository. Open new backe
 
 ## Deployment
 
-CI runs on push/PR. Manual **DEV API release** deploys or rolls back only API on `dev`. Web deployment lives in the mobile repository. [Server controller documentation](deployment/dev/README.md) covers the common lock, image history and migration restrictions. Repository separation introduces no database migration or API contract change.
+**API CI** runs on pushes to `dev` and PRs targeting `dev`. **Deploy API** and **Rollback API** are separate manual workflows restricted to `dev`, without component or migration inputs. Deploy reruns CI for the selected commit and always skips migrations. See the [API workflow walkthrough](docs/api-deployment.md). Web deployment lives in the mobile repository. [Server controller documentation](deployment/dev/README.md) covers the common lock and image history.
 
 See [split and cutover status](docs/repository-split.md) before merging this migration.

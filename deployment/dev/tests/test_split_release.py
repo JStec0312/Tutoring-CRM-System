@@ -55,10 +55,12 @@ class ReleaseTests(unittest.TestCase):
         self.config = self.root / "config"
         self.bin = self.root / "bin"
         for path in (self.dev, self.state, self.config, self.bin): path.mkdir()
-        (self.dev / ".env").write_text("MOCK=1\n")
+        for name in ("web-api", "web-client"):
+            (self.dev / name).mkdir()
+            (self.dev / name / ".env").write_text("MOCK=1\n")
         (self.dev / "compose.yaml").write_text("services: {}\n")
         (self.config / "dev-release.conf").write_text("IMAGE_PREFIX=ghcr.io/test/crm\nPROBE_IMAGE=mock-curl\n")
-        (self.config / "compose.dev-release.yaml").write_text((SOURCE / "compose.release.yaml").read_text())
+
         self.current = {
             "DEV_API_REVISION": OLD, "DEV_WEB_REVISION": OLD,
             "DEV_API_IMAGE": "ghcr.io/test/crm-api@" + OLD_DIGEST,
@@ -67,12 +69,15 @@ class ReleaseTests(unittest.TestCase):
         self.save(self.state / "current.env", self.current)
         runtime = {name: {"revision": OLD, "image": self.current["DEV_" + name.upper() + "_IMAGE"]} for name in ("api", "web")}
         (self.root / "runtime").write_text(json.dumps(runtime))
-        source = (SOURCE / "release.sh").read_text()
-        for key, path in (("DEV_DIR", self.dev), ("STATE_DIR", self.state), ("CONFIG_DIR", self.config), ("LOCK_FILE", self.root / "lock")):
-            source = re.sub(r"^" + key + r"=.*$", key + "=" + str(path), source, flags=re.M)
-        source = source.replace('[[ "$EUID" == 0 ]]', 'true')
-        self.script = self.root / "release.sh"
-        self.script.write_text(source)
+        self.scripts = {}
+        for component, filename in (("api", "release-api.sh"), ("web", "release-client.sh")):
+            source = (SOURCE / filename).read_text()
+            for key, path in (("DEV_DIR", self.dev), ("STATE_DIR", self.state), ("CONFIG_DIR", self.config), ("LOCK_FILE", self.root / "lock")):
+                source = re.sub(r"^" + key + r"=.*$", key + "=" + str(path), source, flags=re.M)
+            source = source.replace('[[ "$EUID" == 0 ]]', 'true')
+            script = self.root / filename
+            script.write_text(source)
+            self.scripts[component] = script
         (self.bin / "docker").write_text(MOCK_DOCKER)
         (self.bin / "sleep").write_text("#!/bin/sh\nexit 0\n")
         (self.bin / "sudo").write_text('#!/usr/bin/env python3\nimport json,os,sys\nfrom pathlib import Path\nPath(os.environ["MOCK_ROOT"],"sudo.json").write_text(json.dumps(sys.argv[1:]))\n')
@@ -86,7 +91,16 @@ class ReleaseTests(unittest.TestCase):
         return dict(line.split("=", 1) for line in (self.state / filename).read_text().splitlines())
 
     def run_release(self, *args, failure="", unavailable=""):
-        return subprocess.run(["bash", str(self.script), *args], env={**self.env, "FAIL_PHASE": failure, "UNAVAILABLE": unavailable}, capture_output=True, text=True, timeout=15)
+        component = args[1] if len(args) > 1 else "api"
+        forwarded = args
+        if component in self.scripts:
+            if args[0] == "deploy" and len(args) == 5:
+                forwarded = args[:1] + args[2:4]
+                if args[4] != "skip":
+                    forwarded += args[4:]
+            elif args[0] == "rollback" and len(args) == 2:
+                forwarded = args[:1]
+        return subprocess.run(["bash", str(self.scripts.get(component, self.scripts["api"])), *forwarded], env={**self.env, "FAIL_PHASE": failure, "UNAVAILABLE": unavailable}, capture_output=True, text=True, timeout=15)
 
     def deploy(self, component="api", migration="skip", **options):
         return self.run_release("deploy", component, NEW, DIGEST, migration, **options)
@@ -112,7 +126,10 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.read("previous-api.env"), self.current)
         self.assertFalse((self.state / "previous-web.env").exists())
         for call in self.calls():
-            if "up" in call or "pull" in call: self.assertEqual(call[-1], "api")
+            if "up" in call or "pull" in call:
+                self.assertEqual(call[-1], "api")
+                self.assertEqual(call[call.index("--project-name") + 1], "tutoring-dev")
+                self.assertEqual(call[call.index("-f") + 1], str(self.dev / "web-api" / "compose.yaml"))
         self.assertFalse(any("migrations" in call for call in self.calls()))
 
     def test_web_deploy_updates_only_web_even_when_api_is_unavailable(self):
@@ -122,7 +139,10 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.read("previous-web.env"), self.current)
         self.assertFalse((self.state / "previous-api.env").exists())
         for call in self.calls():
-            if "up" in call or "pull" in call: self.assertEqual(call[-1], "web")
+            if "up" in call or "pull" in call:
+                self.assertEqual(call[-1], "web")
+                self.assertEqual(call[call.index("--project-name") + 1], "tutoring-web-dev")
+                self.assertEqual(call[call.index("-f") + 1], str(self.dev / "web-client" / "compose.yaml"))
         self.assertFalse(any("exec" in call or "migrations" in call for call in self.calls()))
 
     def test_web_migrations_are_rejected_before_docker(self):
@@ -153,26 +173,9 @@ class ReleaseTests(unittest.TestCase):
         self.assertNotEqual(self.deploy("api", failure="health").returncode, 0)
         self.assert_current()
 
-    def test_migrations_require_explicit_api_choice_and_backup_first(self):
-        result = self.deploy(migration="compatible")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        calls = self.calls()
-        backup = next(i for i, call in enumerate(calls) if any("BACKUP DATABASE" in arg for arg in call))
-        migrate = next(i for i, call in enumerate(calls) if "run" in call and "migrations" in call)
-        update = next(i for i, call in enumerate(calls) if "up" in call)
-        self.assertLess(backup, migrate)
-        self.assertLess(migrate, update)
-        self.assertEqual(len(list((self.state / "backups").glob("*.bak"))), 1)
-        self.assert_current(api=NEW)
-
-    def test_failed_migration_does_not_replace_containers(self):
-        self.assertNotEqual(self.deploy(migration="compatible", failure="migration").returncode, 0)
-        self.assertFalse(any("up" in call for call in self.calls()))
-        self.assert_current()
-
-    def test_backup_failure_prevents_migration_and_update(self):
-        self.assertNotEqual(self.deploy(migration="compatible", failure="backup").returncode, 0)
-        self.assertFalse(any("migrations" in call or "up" in call for call in self.calls()))
+    def test_api_migrations_are_rejected_before_docker(self):
+        self.assertNotEqual(self.deploy(migration="compatible").returncode, 0)
+        self.assertEqual(self.calls(), [])
         self.assert_current()
 
     def test_api_rollback_preserves_newer_web_and_can_be_reversed(self):
@@ -209,7 +212,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.deploy("api").returncode, 0)
         self.assertEqual(self.read("previous-api.env"), previous)
         self.assert_current(api=NEW, web=NEW)
-        self.assertIn(DIGEST, (self.dev / "compose.override.yaml").read_text())
+        self.assertIn(DIGEST, (self.dev / "web-api" / ".env").read_text())
 
     def test_invalid_component_or_revision_is_rejected(self):
         for args in (("deploy", "both", NEW, DIGEST, "skip"), ("deploy", "api", "$(id)", DIGEST, "skip"), ("rollback", "../api")):
@@ -230,6 +233,26 @@ class ReleaseTests(unittest.TestCase):
                 with self.subTest(command=command):
                     result = subprocess.run(["bash", str(SOURCE / "dispatch.sh")], env={**self.env, "SSH_ORIGINAL_COMMAND": command}, capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(json.loads((self.root / "sudo.json").read_text()), ["-n", "/usr/local/sbin/tutoring-dev-release", *command.split()])
+                    controller = "/usr/local/sbin/tutoring-dev-release-api"
+                    if component == "web":
+                        controller = "/usr/local/sbin/tutoring-dev-release-client"
+                    expected = ["-n", controller, "rollback"]
+                    if command.startswith("deploy"):
+                        expected = ["-n", controller, "deploy", NEW, DIGEST]
+                    self.assertEqual(json.loads((self.root / "sudo.json").read_text()), expected)
+
+    def test_api_release_preserves_client_env_and_api_settings(self):
+        client_before = (self.dev / "web-client" / ".env").read_text()
+        self.assertEqual(self.deploy("api").returncode, 0)
+        self.assertEqual((self.dev / "web-client" / ".env").read_text(), client_before)
+        self.assertIn("MOCK=1", (self.dev / "web-api" / ".env").read_text())
+
+    def test_shared_lock_rejects_both_controllers_before_docker(self):
+        import fcntl
+        with (self.root / "lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            for component in ("api", "web"):
+                self.assertNotEqual(self.deploy(component).returncode, 0)
+        self.assertEqual(self.calls(), [])
 
 if __name__ == "__main__": unittest.main()

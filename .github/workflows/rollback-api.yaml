@@ -1,0 +1,48 @@
+name: Rollback API
+run-name: Rollback API on DEV
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tutoring-dev-release
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require dev branch
+        env:
+          SELECTED_REF: ${{ github.ref }}
+        run: test "$SELECTED_REF" = refs/heads/dev
+
+  rollback:
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev
+    steps:
+      # The VPS owns rollback history; no checkout, build or registry push is needed.
+      - name: Restore previous API image on VPS
+        env:
+          SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
+          SSH_HOST: ${{ secrets.DEV_SSH_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$SSH_HOST" && test -n "$SSH_KNOWN_HOSTS"
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          install -m 700 -d ~/.ssh
+          trap 'rm -f ~/.ssh/dev_key' EXIT
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/dev_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/dev_key ~/.ssh/known_hosts
+          ssh -i ~/.ssh/dev_key -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 \
+            "crmdeploy@$SSH_HOST" "rollback api"
+      - name: Record rollback result
+        run: echo 'Previous API image restored on DEV. See the SSH step output for the revision. Database schema and data were not rolled back.' >> "$GITHUB_STEP_SUMMARY"
