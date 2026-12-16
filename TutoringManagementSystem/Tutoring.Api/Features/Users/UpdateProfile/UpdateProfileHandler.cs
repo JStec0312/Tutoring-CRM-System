@@ -58,36 +58,7 @@ public sealed class UpdateProfileHandler(
             userName = request.UserName;
         }
 
-        PhoneNumber? phoneNumber = null;
-
-        if (request.PhoneNumber is not null)
-        {
-            phoneNumber = new PhoneNumber(request.PhoneNumber);
-
-            var phoneNumberAlreadyExists = await dbContext.UserAccounts
-                .AnyAsync(
-                    user =>
-                        user.Id != request.UserAccountId &&
-                        user.Profile.PhoneNumber == phoneNumber,
-                    cancellationToken);
-
-            if (phoneNumberAlreadyExists)
-            {
-                logger.LogWarning(
-                    "Phone number already taken. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-                    request.UserAccountId.Value,
-                    request.RequestMetadata);
-
-                throw new PhoneNumberAlreadyTakenException(
-                    request.PhoneNumber);
-            }
-        }
-
-        var profile = new PersonalProfile(
-            userName: userName,
-            firstName: request.FirstName,
-            lastName: request.LastName,
-            phoneNumber: phoneNumber);
+        var profile = new PersonalProfile(userName);
 
         userAccount.UpdateProfile(profile);
 

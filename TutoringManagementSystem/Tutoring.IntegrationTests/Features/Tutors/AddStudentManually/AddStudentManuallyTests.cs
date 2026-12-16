@@ -207,10 +207,7 @@ public sealed class AddStudentManuallyTests(
 
         Assert.Equal(addedStudent!.StudentId, student.StudentId);
         Assert.Equal("Jasio Kowalski", student.DisplayName);
-        Assert.Null(student.FirstName);
-        Assert.Null(student.LastName);
         Assert.Null(student.Email);
-        Assert.Null(student.PhoneNumber);
         Assert.Equal(StudentStatus.Active.ToString(), student.Status);
     }
 
@@ -250,9 +247,6 @@ public sealed class AddStudentManuallyTests(
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = "Tutor",
-                LastName = "Test",
-                PhoneNumber = (string?)null
             });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 

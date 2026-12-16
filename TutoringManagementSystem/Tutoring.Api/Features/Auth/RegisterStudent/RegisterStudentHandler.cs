@@ -62,40 +62,12 @@ public sealed class RegisterStudentHandler(
             throw new EmailAlreadyTakenException(request.Email);
         }
 
-        PhoneNumber? phoneNumber = null;
-
-        if (request.PhoneNumber is not null)
-        {
-            phoneNumber = new PhoneNumber(request.PhoneNumber);
-
-            var phoneNumberAlreadyExists = await dbContext.UserAccounts.AnyAsync(
-                user => user.Profile.PhoneNumber == phoneNumber,
-                cancellationToken);
-
-            if (phoneNumberAlreadyExists)
-            {
-                logger.LogWarning(
-                    "Registration failed. Email: {Email}, PhoneNumber: {PhoneNumber}, IP: {IpAddress}, UserAgent: {UserAgent}, Reason: {Reason}, TraceId: {TraceId}",
-                    request.Email,
-                    request.PhoneNumber,
-                    request.Metadata.IpAddress,
-                    request.Metadata.UserAgent,
-                    "PhoneNumberAlreadyTaken",
-                    request.Metadata.TraceId);
-                throw new PhoneNumberAlreadyTakenException(request.PhoneNumber);
-            }
-        }
-
         passwordPolicyValidator.Validate(request.Password);
 
         var passwordHash = new PasswordHash(
             passwordHasher.Hash(request.Password));
 
-        var profile = new PersonalProfile(
-            userName: request.UserName,
-            firstName: request.FirstName,
-            lastName: request.LastName,
-            phoneNumber: phoneNumber);
+        var profile = new PersonalProfile(request.UserName);
         var createdAtUtc = timeProvider.GetUtcNow();
 
         var userAccount = new UserAccount(
@@ -120,7 +92,6 @@ public sealed class RegisterStudentHandler(
         var registrationEvent = new UserRegisteredIntegrationEvent(
             UserId: userAccount.Id.Value,
             Email: email.Value,
-            FirstName: request.FirstName,
             VerificationToken: emailVerificationToken.Value);
         var outboxMessage = new OutboxMessage
         {

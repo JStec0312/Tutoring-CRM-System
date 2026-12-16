@@ -138,7 +138,8 @@ public sealed class TutorWorkspaceTests(IntegrationTestFixture fixture) : Lesson
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         using var profile = await GetAsync(profileUrl, tutor.AccessToken);
         Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
-        Assert.Equal("Tutor", (await profile.Content.ReadFromJsonAsync<ProfileResponse>())!.FirstName);
+
+        Assert.Equal("profile-owner", (await profile.Content.ReadFromJsonAsync<ProfileResponse>())!.UserName);
 
         using var invalid = CreateAuthorizedRequest(HttpMethod.Put, passwordUrl, tutor.AccessToken,
             new { CurrentPassword = "incorrect", NewPassword = "AnotherPassword123!" });

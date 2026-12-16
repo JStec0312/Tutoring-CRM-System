@@ -8,7 +8,4 @@ public sealed record RegisterWithGoogleCommand(
     string ContinuationToken,
     string Role,
     string UserName,
-    string? FirstName,
-    string? LastName,
-    string? PhoneNumber,
     RequestMetadata Metadata) : IRequest<LoginHandlerResult>;

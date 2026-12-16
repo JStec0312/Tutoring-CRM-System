@@ -29,9 +29,6 @@ public sealed class RegisterStudentController(
             Email: request.Email,
             Password: request.Password,
             UserName: request.UserName,
-            FirstName: request.FirstName,
-            LastName: request.LastName,
-            PhoneNumber: request.PhoneNumber,
             Metadata: metadata
         );
 

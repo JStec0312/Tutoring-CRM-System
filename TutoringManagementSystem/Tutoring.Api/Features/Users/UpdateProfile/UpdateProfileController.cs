@@ -41,9 +41,6 @@ public sealed class UpdateProfileController(
             new UpdateProfileCommand(
                 new UserAccountId(userAccountId),
                 request.UserName,
-                request.FirstName,
-                request.LastName,
-                request.PhoneNumber,
                 metadata),
             cancellationToken);
 

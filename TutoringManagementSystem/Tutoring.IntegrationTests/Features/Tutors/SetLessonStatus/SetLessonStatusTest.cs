@@ -519,9 +519,6 @@ public sealed class SetLessonStatusTests(
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = "Tutor",
-                LastName = "Test",
-                PhoneNumber = (string?)null
             });
 
         Assert.Equal(

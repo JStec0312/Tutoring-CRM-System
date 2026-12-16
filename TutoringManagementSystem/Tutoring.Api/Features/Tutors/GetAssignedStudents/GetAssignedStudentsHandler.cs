@@ -37,23 +37,9 @@ public sealed class GetAssignedStudentsHandler(
                 StudentId = agreement.Student.Id.Value,
                 DisplayName = agreement.Student.DisplayName.Value,
 
-                FirstName = agreement.Student.Account != null
-                    ? agreement.Student.Account.Profile.FirstName
-                    : null,
-
-                LastName = agreement.Student.Account != null
-                    ? agreement.Student.Account.Profile.LastName
-                    : null,
-
                 Email = agreement.Student.Account != null
                     ? agreement.Student.Account.Email.Value
                     : null,
-
-                PhoneNumber =
-                    agreement.Student.Account != null &&
-                    agreement.Student.Account.Profile.PhoneNumber != null
-                        ? agreement.Student.Account.Profile.PhoneNumber.Value
-                        : null,
 
                 StudentStatus = agreement.Student.Status.ToString(),
 
@@ -78,19 +64,13 @@ public sealed class GetAssignedStudentsHandler(
             {
                 agreement.StudentId,
                 agreement.DisplayName,
-                agreement.FirstName,
-                agreement.LastName,
                 agreement.Email,
-                agreement.PhoneNumber,
                 agreement.StudentStatus
             })
             .Select(group => new AssignedStudentResponse(
                 group.Key.StudentId,
                 group.Key.DisplayName,
-                group.Key.FirstName,
-                group.Key.LastName,
                 group.Key.Email,
-                group.Key.PhoneNumber,
                 group.Key.StudentStatus,
                 group.Select(agreement =>
                     new StudentAgreementResponse(

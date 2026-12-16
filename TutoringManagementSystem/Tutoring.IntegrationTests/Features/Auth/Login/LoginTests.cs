@@ -26,7 +26,7 @@ namespace Tutoring.IntegrationTests.Features.Auth.Login
             await ExecuteDbAsync(async db =>
             {
                 var account = new UserAccount(new EmailAddress(email), null,
-                    new PersonalProfile("google-only", null, null, null), DateTimeOffset.UtcNow);
+                    new PersonalProfile("google-only"), DateTimeOffset.UtcNow);
                 if (active)
                     account.Activate();
                 db.UserAccounts.Add(account);

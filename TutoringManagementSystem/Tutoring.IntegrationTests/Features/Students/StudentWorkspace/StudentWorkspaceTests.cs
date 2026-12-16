@@ -18,10 +18,8 @@ public sealed class StudentWorkspaceTests(IntegrationTestFixture fixture) : Less
 {
     protected override DateTimeOffset AgreementCreatedAtUtc { get; } = DateTimeOffset.UtcNow.AddDays(-30);
 
-    [Theory]
-    [InlineData(null, null)]
-    [InlineData("Maria", "Kowalska")]
-    public async Task Agreements_ReturnOnlyTheStudentsAgreementsIncludingThoseWithoutLessons(string? firstName, string? lastName)
+    [Fact]
+    public async Task Agreements_ReturnOnlyTheStudentsAgreementsIncludingThoseWithoutLessons()
     {
         var tutor = await CreateTutorAsync("student-tutor@test.pl", "student-tutor");
         var student = await CreateStudentAsync("workspace-student@test.pl", "workspace-student");
@@ -31,8 +29,6 @@ public sealed class StudentWorkspaceTests(IntegrationTestFixture fixture) : Less
         await ExecuteDbAsync(async db =>
         {
             var entity = await db.TutoringAgreements.SingleAsync(item => item.Id == new TutoringAgreementId(agreement));
-            var account = await db.UserAccounts.SingleAsync(item => item.Email.Value == tutor.Email);
-            account.UpdateProfile(new PersonalProfile("student-tutor", firstName, lastName, null));
             entity.UpdateTutoringAgreementDetails(null, "Tutor private notes");
             await db.SaveChangesAsync();
         });

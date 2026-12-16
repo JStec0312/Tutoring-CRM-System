@@ -25,8 +25,7 @@ public sealed class RegisterWithGoogleController(ISender sender, IOptions<Refres
             Request.Headers.UserAgent.ToString(),
             HttpContext.TraceIdentifier);
         var session = await sender.Send(new RegisterWithGoogleCommand(
-            request.ContinuationToken, request.Role, request.UserName, request.FirstName,
-            request.LastName, request.PhoneNumber, metadata), cancellationToken);
+            request.ContinuationToken, request.Role, request.UserName, metadata), cancellationToken);
 
         if (!request.UseNativeSession)
         {

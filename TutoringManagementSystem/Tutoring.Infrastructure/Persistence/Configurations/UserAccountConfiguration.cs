@@ -52,26 +52,6 @@ internal sealed class UserAccountConfiguration
                 .HasColumnType("nvarchar(100)")
                 .HasMaxLength(100)
                 .IsRequired();
-            profile.Property(valueObject => valueObject.FirstName)
-                .HasColumnName("FirstName")
-                .HasColumnType("nvarchar(100)")
-                .HasMaxLength(100)
-                .IsRequired(false);
-
-            profile.Property(valueObject => valueObject.LastName)
-                .HasColumnName("LastName")
-                .HasColumnType("nvarchar(100)")
-                .HasMaxLength(100)
-                .IsRequired(false);
-
-            profile.Property(valueObject => valueObject.PhoneNumber)
-                .HasConversion(
-                    phoneNumber => phoneNumber == null ? null : phoneNumber.Value,
-                    value => value == null ? null : new PhoneNumber(value))
-                .HasColumnName("PhoneNumber")
-                .HasColumnType("nvarchar(30)")
-                .HasMaxLength(30)
-                .IsRequired(false);
         });
 
             

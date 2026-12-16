@@ -19,11 +19,11 @@ BEGIN
     RETURN;
 END;
 
-INSERT INTO dbo.UserAccounts (Id, Email, PasswordHash, UserName, FirstName, LastName, Status, CreatedAtUtc)
+INSERT INTO dbo.UserAccounts (Id, Email, PasswordHash, UserName, Status, CreatedAtUtc)
 VALUES
-    ('00000000-0000-0000-0000-000000000001', N'stecu03@gmail.com', @PasswordHash, N'dev-tutor', N'Development', N'Tutor', N'Active', @CreatedAtUtc),
-    ('00000000-0000-0000-0000-000000000002', N'student1.dev@test.pl', @PasswordHash, N'dev-student-1', N'Anna', N'Nowak', N'Active', @CreatedAtUtc),
-    ('00000000-0000-0000-0000-000000000003', N'student2.dev@test.pl', @PasswordHash, N'dev-student-2', N'Piotr', N'Kowalski', N'Active', @CreatedAtUtc);
+    ('00000000-0000-0000-0000-000000000001', N'stecu03@gmail.com', @PasswordHash, N'dev-tutor', N'Active', @CreatedAtUtc),
+    ('00000000-0000-0000-0000-000000000002', N'student1.dev@test.pl', @PasswordHash, N'dev-student-1', N'Active', @CreatedAtUtc),
+    ('00000000-0000-0000-0000-000000000003', N'student2.dev@test.pl', @PasswordHash, N'dev-student-2', N'Active', @CreatedAtUtc);
 
 INSERT INTO dbo.UserAccountRoles (UserAccountId, Role)
 VALUES

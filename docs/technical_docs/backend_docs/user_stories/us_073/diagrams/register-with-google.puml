@@ -25,7 +25,7 @@ break Another request consumed the continuation
     Handler -> Database: Transaction rolls back
     Controller --> Client: 401 Auth.InvalidGoogleRegistrationContinuation
 end
-Handler -> Database: Check email, Google subject, username\nand optional phone number for conflicts
+Handler -> Database: Check email, Google subject, username for conflicts
 break Email or profile data conflicts
     Handler -> Database: Transaction rolls back
     Controller --> Client: 409 ProblemDetails

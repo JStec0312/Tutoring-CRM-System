@@ -198,7 +198,7 @@ public sealed class RequestPasswordResetTests(
         {
             var account = new UserAccount(
                 new EmailAddress(email), null,
-                new PersonalProfile("google-only", null, null, null), DateTimeOffset.UtcNow);
+                new PersonalProfile("google-only"), DateTimeOffset.UtcNow);
             if (active)
                 account.Activate();
 

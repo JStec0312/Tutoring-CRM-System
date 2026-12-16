@@ -36,7 +36,6 @@ public sealed class UserRegisteredEmailHandler(
             recipient: integrationEvent.Email,
             subject: UserRegisteredEmailTemplate.Subject,
             htmlBody: UserRegisteredEmailTemplate.Render(
-                integrationEvent.FirstName,
                 confirmationUrl),
             cancellationToken: cancellationToken);
     }

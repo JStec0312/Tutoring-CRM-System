@@ -32,10 +32,7 @@ public sealed class GetAssignedStudentsTests(
     {
         var student = await CreateStudentAsync(
             "student@test.pl",
-            "student",
-            "Student",
-            "User",
-            null);
+            "student");
 
         var response = await Client.SendAsync(
             CreateAuthorizedRequest(
@@ -53,10 +50,7 @@ public sealed class GetAssignedStudentsTests(
     {
         var tutor = await CreateTutorAsync(
             "tutor@test.pl",
-            "tutor",
-            "Tutor",
-            "One",
-            "+48111111111");
+            "tutor");
 
         var response = await Client.SendAsync(
             CreateAuthorizedRequest(
@@ -80,17 +74,11 @@ public sealed class GetAssignedStudentsTests(
     {
         var tutor = await CreateTutorAsync(
             "tutor@test.pl",
-            "tutor",
-            "Tutor",
-            "One",
-            "+48111111111");
+            "tutor");
 
         var student = await CreateStudentAsync(
             "student@test.pl",
-            "student",
-            "First",
-            "Student",
-            "+48222222222");
+            "student");
 
         var agreement = await CreateAgreementAsync(
             tutor.Email,
@@ -113,10 +101,11 @@ public sealed class GetAssignedStudentsTests(
 
         Assert.Equal(student.StudentId, result.StudentId);
         Assert.Equal("student", result.DisplayName);
-        Assert.Equal("First", result.FirstName);
-        Assert.Equal("Student", result.LastName);
         Assert.Equal(student.Email, result.Email);
-        Assert.Equal("+48222222222", result.PhoneNumber);
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("firstName", json);
+        Assert.DoesNotContain("lastName", json);
+        Assert.DoesNotContain("phoneNumber", json);
         Assert.Equal(
             StudentStatus.Active.ToString(),
             result.Status);
@@ -145,17 +134,11 @@ public sealed class GetAssignedStudentsTests(
     {
         var tutor = await CreateTutorAsync(
             "tutor@test.pl",
-            "tutor",
-            "Tutor",
-            "One",
-            "+48111111111");
+            "tutor");
 
         var student = await CreateStudentAsync(
             "student@test.pl",
-            "student",
-            "First",
-            "Student",
-            "+48222222222");
+            "student");
 
         var firstAgreement = await CreateAgreementAsync(
             tutor.Email,
@@ -202,14 +185,11 @@ public sealed class GetAssignedStudentsTests(
     }
 
     [Fact]
-    public async Task GetAssignedStudents_ForStudentWithoutAccount_ShouldReturnNullPersonalFields()
+    public async Task GetAssignedStudents_ForStudentWithoutAccount_ShouldReturnNullEmail()
     {
         var tutor = await CreateTutorAsync(
             "tutor@test.pl",
-            "tutor",
-            "Tutor",
-            "One",
-            "+48111111111");
+            "tutor");
 
         var managedStudentId =
             await CreateManagedStudentAsync(
@@ -241,11 +221,7 @@ public sealed class GetAssignedStudentsTests(
         Assert.Equal(
             "Managed Student",
             result.DisplayName);
-
-        Assert.Null(result.FirstName);
-        Assert.Null(result.LastName);
         Assert.Null(result.Email);
-        Assert.Null(result.PhoneNumber);
 
         Assert.Equal(
             StudentStatus.Active.ToString(),
@@ -264,18 +240,12 @@ public sealed class GetAssignedStudentsTests(
     {
         var tutor = await CreateTutorAsync(
             "tutor@test.pl",
-            "tutor",
-            "Tutor",
-            "One",
-            "+48111111111");
+            "tutor");
 
         var registeredStudent =
             await CreateStudentAsync(
                 "student@test.pl",
-                "student",
-                "Registered",
-                "Student",
-                "+48222222222");
+                "student");
 
         var managedStudentId =
             await CreateManagedStudentAsync(
@@ -314,20 +284,8 @@ public sealed class GetAssignedStudentsTests(
             registered.DisplayName);
 
         Assert.Equal(
-            "Registered",
-            registered.FirstName);
-
-        Assert.Equal(
-            "Student",
-            registered.LastName);
-
-        Assert.Equal(
             registeredStudent.Email,
             registered.Email);
-
-        Assert.Equal(
-            "+48222222222",
-            registered.PhoneNumber);
 
         Assert.Single(registered.Agreements);
 
@@ -338,11 +296,7 @@ public sealed class GetAssignedStudentsTests(
         Assert.Equal(
             "Managed Student",
             managed.DisplayName);
-
-        Assert.Null(managed.FirstName);
-        Assert.Null(managed.LastName);
         Assert.Null(managed.Email);
-        Assert.Null(managed.PhoneNumber);
 
         Assert.Single(managed.Agreements);
     }
@@ -352,38 +306,23 @@ public sealed class GetAssignedStudentsTests(
     {
         var tutorA = await CreateTutorAsync(
             "tutor-a@test.pl",
-            "tutor-a",
-            "Tutor",
-            "A",
-            "+48111111111");
+            "tutor-a");
 
         var student1 = await CreateStudentAsync(
             "student-1@test.pl",
-            "student-1",
-            "Student",
-            "One",
-            null);
+            "student-1");
 
         var student2 = await CreateStudentAsync(
             "student-2@test.pl",
-            "student-2",
-            "Student",
-            "Two",
-            null);
+            "student-2");
 
         var tutorB = await CreateTutorAsync(
             "tutor-b@test.pl",
-            "tutor-b",
-            "Tutor",
-            "B",
-            "+48333333333");
+            "tutor-b");
 
         var student3 = await CreateStudentAsync(
             "student-3@test.pl",
-            "student-3",
-            "Student",
-            "Three",
-            null);
+            "student-3");
 
         await CreateAgreementAsync(
             tutorA.Email,
@@ -434,24 +373,15 @@ public sealed class GetAssignedStudentsTests(
     {
         var tutor = await CreateTutorAsync(
             "tutor@test.pl",
-            "tutor",
-            "Tutor",
-            "One",
-            null);
+            "tutor");
 
         var activeStudent = await CreateStudentAsync(
             "active@test.pl",
-            "active",
-            "Active",
-            "Student",
-            null);
+            "active");
 
         var endedStudent = await CreateStudentAsync(
             "ended@test.pl",
-            "ended",
-            "Ended",
-            "Student",
-            null);
+            "ended");
 
         await CreateAgreementAsync(
             tutor.Email,
@@ -501,10 +431,7 @@ public sealed class GetAssignedStudentsTests(
 
     private async Task<TestTutor> CreateTutorAsync(
         string email,
-        string userName,
-        string firstName,
-        string lastName,
-        string? phoneNumber)
+        string userName)
     {
         var response = await Client.PostAsJsonAsync(
             "/api/auth/register/tutor",
@@ -513,9 +440,6 @@ public sealed class GetAssignedStudentsTests(
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = firstName,
-                LastName = lastName,
-                PhoneNumber = phoneNumber
             });
 
         Assert.Equal(
@@ -547,10 +471,7 @@ public sealed class GetAssignedStudentsTests(
 
     private async Task<TestStudent> CreateStudentAsync(
         string email,
-        string userName,
-        string firstName,
-        string lastName,
-        string? phoneNumber)
+        string userName)
     {
         var response =
             await Client.PostAsJsonAsync(
@@ -581,9 +502,6 @@ public sealed class GetAssignedStudentsTests(
                 new
                 {
                     UserName = userName,
-                    FirstName = firstName,
-                    LastName = lastName,
-                    PhoneNumber = phoneNumber
                 });
 
         var profileResponse =

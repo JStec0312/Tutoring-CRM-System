@@ -67,9 +67,6 @@ package "Identity and Access" {
 
   class PersonalProfile <<Value Object>> {
     userName: String
-    firstName: Optional<String>
-    lastName: Optional<String>
-    phoneNumber: PhoneNumber
   }
 
   class EmailAddress <<Value Object>> {
@@ -80,16 +77,12 @@ package "Identity and Access" {
     value: String
   }
   
-  class PhoneNumber <<Value Object>> {
-    value: String
-  }
 
   UserAccount "1" *-- "1" PasswordHash
 
   UserAccount "1" *-- "1" PersonalProfile
   UserAccount "1" *-- "1" EmailAddress
 
-  PersonalProfile "1" *-- "0..1" PhoneNumber
 }
 
 
@@ -116,7 +109,6 @@ package "Tutoring Cooperation" {
     subject: Subject
     hourlyRate: Optional<HourlyRate>
     contactEmail: Optional<EmailAddress>
-    contactPhoneNumber: Optional<PhoneNumber>
     status: AgreementStatus
     privateNotes: String
   }

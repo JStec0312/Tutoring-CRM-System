@@ -8,22 +8,10 @@ public sealed record PersonalProfile
     {
     }
 
-    public PersonalProfile(
-        string userName,
-        string? firstName,
-        string? lastName,
-        PhoneNumber? phoneNumber)
+    public PersonalProfile(string userName)
     {
         UserName = Guard.NotBlank(userName, nameof(userName));
-        FirstName = firstName;
-        LastName = lastName;
-        PhoneNumber = phoneNumber;
     }
 
     public string UserName { get; private set; } = null!;
-    public string? FirstName { get; private set; } = null!;
-
-    public string? LastName { get; private set; } = null!;
-
-    public PhoneNumber? PhoneNumber { get; private set; }
 }

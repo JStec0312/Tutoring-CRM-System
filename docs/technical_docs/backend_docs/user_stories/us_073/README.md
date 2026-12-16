@@ -74,7 +74,7 @@ Requires a CRM bearer access token. Send `{"continuationToken":"<token from link
 
 ### `/api/auth/google/register`
 
-Anonymous. Send a 64-character `continuationToken` from `registrationRequired`, `role` set to `Tutor` or `Student`, and `userName` of at most 100 characters. Optional fields are `firstName` and `lastName` (100 characters each), `phoneNumber` (30 characters), and `useNativeSession` (defaults to false). The server reads email and Google subject from the continuation. A successful response is `201 Created` with `status: "signedIn"`, the CRM session, and `Cache-Control: no-store`.
+Anonymous. Send a 64-character `continuationToken` from `registrationRequired`, `role` set to `Tutor` or `Student`, and `userName` of at most 100 characters. `useNativeSession` is optional and defaults to false. The server reads email and Google subject from the continuation. A successful response is `201 Created` with `status: "signedIn"`, the CRM session, and `Cache-Control: no-store`.
 
 ### Error responses
 
@@ -90,7 +90,7 @@ Anonymous. Send a 64-character `continuationToken` from `registrationRequired`, 
 | Link | `409` | `Auth.GoogleAccountLinkConflict` when the Google subject or the CRM account already has a link |
 | Register | `400` | Invalid form fields or a role outside the public registration flow |
 | Register | `401` | `Auth.InvalidGoogleRegistrationContinuation` when the continuation is unknown, expired, consumed, or for linking |
-| Register | `409` | `Auth.GoogleRegistrationConflict` if the email or Google subject already exists. `Username.AlreadyTaken` or `PhoneNumber.AlreadyTaken` for conflicting profile fields. |
+| Register | `409` | `Auth.GoogleRegistrationConflict` if the email or Google subject already exists. `Username.AlreadyTaken` for a conflicting username. |
 
 Authentication and domain exceptions are translated by the API's [global exception handler](../../../../../TutoringManagementSystem/Tutoring.Api/GlobalExceptionHandler.cs).
 
@@ -112,7 +112,7 @@ With an unlinked Google subject, the handler validates the verified email using 
 
 `CompleteGoogleAccountLinkHandler` hashes the continuation token and looks for a valid row assigned to the JWT's CRM account ID. It checks the account's current email and active status. It deletes the continuation by its hash and requires one affected row, then inserts the Google subject and CRM account ID into `GoogleSignInAccountLinks`. Both changes commit together. SQL Server's uniqueness constraints determine the winner of competing link requests.
 
-`RegisterWithGoogleHandler` reads a valid continuation whose account ID is null and claims it by deleting the row by hash. It checks for an existing CRM email or Google link, then validates the username and optional phone number against existing profiles. It creates an active `UserAccount` with no password, assigns the selected role, and creates the corresponding Tutor or Student record. A Google-verified email is sufficient for registration regardless of domain. The account, role, profile, Google link, refresh token, and continuation deletion commit together. Password login attempts on web and native endpoints return `409 Auth.GoogleAccountHasNoPassword` for active Google-linked accounts without a password; the shared frontend login form names Google as the provider. Forgot password requests for active Google-linked accounts without a password return `409 Auth.GoogleAccountHasNoPassword` and direct the user to Google sign-in. No reset token or email event is created. Google-linked accounts that already have a password can still reset it.
+`RegisterWithGoogleHandler` reads a valid continuation whose account ID is null and claims it by deleting the row by hash. It checks for an existing CRM email or Google link, then validates the username against existing profiles. It creates an active `UserAccount` with no password, assigns the selected role, and creates the corresponding Tutor or Student record. A Google-verified email is sufficient for registration regardless of domain. The account, role, profile, Google link, refresh token, and continuation deletion commit together. Password login attempts on web and native endpoints return `409 Auth.GoogleAccountHasNoPassword` for active Google-linked accounts without a password; the shared frontend login form names Google as the provider. Forgot password requests for active Google-linked accounts without a password return `409 Auth.GoogleAccountHasNoPassword` and direct the user to Google sign-in. No reset token or email event is created. Google-linked accounts that already have a password can still reset it.
 
 The link and register handlers both require one row to be deleted. That lets only one concurrent request claim the same continuation. If a later check or save fails, disposal of the transaction rolls the deletion back. Expired and successfully consumed continuations require a new Google sign-in attempt.
 

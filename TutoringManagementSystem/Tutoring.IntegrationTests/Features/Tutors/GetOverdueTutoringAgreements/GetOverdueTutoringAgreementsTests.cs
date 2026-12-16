@@ -164,9 +164,6 @@ public sealed class GetOverdueTutoringAgreementsTests(
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = "Test",
-                LastName = "Tutor",
-                PhoneNumber = (string?)null
             });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
