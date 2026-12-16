@@ -31,7 +31,9 @@ public sealed class EmailLinkConfigurationTests
 
         foreach (var setting in configuration.AsEnumerable())
         {
-            if (Uri.TryCreate(setting.Value, UriKind.Absolute, out var url))
+            // Unix paths such as the refresh cookie path can parse as file URIs.
+            if (Uri.TryCreate(setting.Value, UriKind.Absolute, out var url) &&
+                (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps))
             {
                 Assert.False(url.IsLoopback, $"{setting.Key} must be configured per environment.");
             }
