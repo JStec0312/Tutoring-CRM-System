@@ -4,6 +4,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Dev
       FileStorage__RootPath: /app/storage
+      StudentInvitations__FrontendBaseUrl: ${StudentInvitations__FrontendBaseUrl:?Set the public web frontend origin for invitation links}
     image: ${DEV_API_IMAGE:?Missing release API image}
   migrations:
     environment:

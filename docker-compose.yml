@@ -131,6 +131,7 @@ services:
 
       Jwt__SecretKey: "${JWT_SECRET}"
       GoogleSignIn__ClientId: "${GoogleSignIn__ClientId:-}"
+      StudentInvitations__FrontendBaseUrl: "${StudentInvitations__FrontendBaseUrl:-http://localhost:8081}"
 
       Smtp__Host: mailpit
       Smtp__Port: 1025
