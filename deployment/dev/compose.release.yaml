@@ -4,7 +4,9 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Dev
       FileStorage__RootPath: /app/storage
-      StudentInvitations__FrontendBaseUrl: ${StudentInvitations__FrontendBaseUrl:?Set the public web frontend origin for invitation links}
+      EmailVerification__ConfirmationUrl: ${EmailVerification__ConfirmationUrl:-https://dev.tutoringcrm.pl/confirm-email}
+      PasswordReset__ResetUrl: ${PasswordReset__ResetUrl:-https://dev.tutoringcrm.pl/reset-password}
+      StudentInvitations__FrontendBaseUrl: ${StudentInvitations__FrontendBaseUrl:-https://dev.tutoringcrm.pl}
     image: ${DEV_API_IMAGE:?Missing release API image}
   migrations:
     environment:
