@@ -1,6 +1,6 @@
 {
   "folders": [
     { "name": "WebAPI", "path": "." },
-    { "name": "Mobile", "path": "../mobile" }
+    { "name": "Mobile", "path": "../Tutoring-CRM-Mobile" }
   ]
 }
