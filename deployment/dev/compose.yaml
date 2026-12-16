@@ -1,0 +1,125 @@
+name: tutoring-dev
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Missing SQL password}"
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    mem_limit: 3g
+    cpus: 2
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD"
+          /opt/mssql-tools18/bin/sqlcmd
+          -S localhost -U sa -C -b -Q "SELECT 1"
+          > /dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "127.0.0.1:1433:1433"
+  rabbitmq:
+    image: rabbitmq:4.4-management
+    hostname: tutoring-dev-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:?Missing RabbitMQ user}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:?Missing RabbitMQ password}"
+      RABBITMQ_DEFAULT_VHOST: tutoring-dev
+    mem_limit: 768m
+    cpus: 1
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+  migrations:
+    image: ${DEV_API_IMAGE:?Missing API image}
+    profiles: [tools]
+    command: ["--migrate"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Dev
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=TutoringDb;User Id=tutoring_migrations;Password="${TUTORING_MIGRATIONS_PASSWORD:?Missing migration password}";Encrypt=True;TrustServerCertificate=True'
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    mem_limit: 1g
+    cpus: 1
+  api:
+    networks:
+      default:
+      edge:
+        aliases: [tutoring-api-dev]
+    image: ${DEV_API_IMAGE:?Missing API image}
+    restart: unless-stopped
+    environment:
+      GoogleSignIn__ClientId: "${GOOGLE_WEB_CLIENT_ID:?Missing Google Client ID}"
+      ASPNETCORE_ENVIRONMENT: Dev
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=TutoringDb;User Id=tutoring_app;Password="${TUTORING_APP_PASSWORD:?Missing application password}";Encrypt=True;TrustServerCertificate=True'
+      Jwt__SecretKey: "${JWT_SECRET:?Missing JWT key}"
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__UserName: "${RABBITMQ_USER:?Missing RabbitMQ user}"
+      RabbitMq__Password: "${RABBITMQ_PASSWORD:?Missing RabbitMQ password}"
+      RabbitMq__VirtualHost: tutoring-dev
+      Smtp__Host: smtp.resend.com
+      Smtp__Port: "587"
+      Smtp__UseStartTls: "true"
+      Smtp__UserName: resend
+      Smtp__Password: "${RESEND_API_KEY:?Missing Resend key}"
+      Smtp__FromEmail: "${MAIL_FROM:?Missing sender address}"
+      FileStorage__RootPath: /app/storage
+    volumes:
+      - api_storage:/app/storage
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    mem_limit: 1g
+    cpus: 2
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+  default:
+    external: true
+    name: tutoring-dev_default
+  edge:
+    external: true
+    name: tutoring-dev-edge
+volumes:
+  sqlserver_data:
+    external: true
+    name: tutoring-dev_sqlserver_data
+  rabbitmq_data:
+    external: true
+    name: tutoring-dev_rabbitmq_data
+  api_storage:
+    external: true
+    name: tutoring-dev_api_storage

@@ -65,6 +65,7 @@ jobs:
     timeout-minutes: 15
     environment: dev
     steps:
+      - uses: actions/checkout@v6
       - name: Deploy API on VPS without migrations
         env:
           SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
@@ -83,9 +84,13 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/dev_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/dev_key ~/.ssh/known_hosts
+          checksum=$(sha256sum deployment/dev/compose.yaml)
+          compose_checksum="sha256:${checksum%% *}"
           ssh -i ~/.ssh/dev_key -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 \
-            "crmdeploy@$SSH_HOST" "deploy api $REVISION $IMAGE_DIGEST skip"
+            "crmdeploy@$SSH_HOST" "deploy api $REVISION $IMAGE_DIGEST skip $compose_checksum" \
+            < deployment/dev/compose.yaml
+          echo "Compose checksum: $compose_checksum" >> "$GITHUB_STEP_SUMMARY"
       - name: Record deployed version
         env:
           REVISION: ${{ github.sha }}

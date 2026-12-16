@@ -30,5 +30,8 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check deployment scripts
         run: |
-          bash -n deployment/dev/release-api.sh deployment/dev/release-client.sh deployment/dev/dispatch.sh deployment/dev/install.sh
+          for script in deployment/dev/*.sh; do
+            bash -n "$script"
+          done
+          docker compose --profile tools --env-file deployment/dev/tests/compose.env.example -f deployment/dev/compose.yaml config --quiet
           python3 -m unittest discover -s deployment/dev/tests -v

@@ -27,7 +27,7 @@ jobs:
     environment: dev
     steps:
       # The VPS owns rollback history; no checkout, build or registry push is needed.
-      - name: Restore previous API image on VPS
+      - name: Restore previous API image and Compose on VPS
         env:
           SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
           SSH_HOST: ${{ secrets.DEV_SSH_HOST }}
@@ -45,4 +45,4 @@ jobs:
             -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 \
             "crmdeploy@$SSH_HOST" "rollback api"
       - name: Record rollback result
-        run: echo 'Previous API image restored on DEV. See the SSH step output for the revision. Database schema and data were not rolled back.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Previous API image and Compose restored on DEV. See the SSH step output for the revision. Database schema and data were not rolled back.' >> "$GITHUB_STEP_SUMMARY"
