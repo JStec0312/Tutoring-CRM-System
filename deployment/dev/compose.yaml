@@ -54,6 +54,42 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    networks:
+      default:
+      edge:
+        aliases: [tutoring-livekit-dev]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?Missing LiveKit API key}: ${LIVEKIT_API_SECRET:?Missing LiveKit API secret}"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+          node_ip: ${LIVEKIT_NODE_IP:?Missing VPS public IPv4 address}
+        turn:
+          enabled: false
+        logging:
+          level: info
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:7880/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    mem_limit: 1g
+    cpus: 2
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
   migrations:
     image: ${DEV_API_IMAGE:?Missing API image}
     profiles: [tools]
@@ -92,12 +128,18 @@ services:
       Smtp__Password: "${RESEND_API_KEY:?Missing Resend key}"
       Smtp__FromEmail: "${MAIL_FROM:?Missing sender address}"
       FileStorage__RootPath: /app/storage
+      LiveKit__ApiKey: "${LIVEKIT_API_KEY:?Missing LiveKit API key}"
+      LiveKit__ApiSecret: "${LIVEKIT_API_SECRET:?Missing LiveKit API secret}"
+      LiveKit__InternalUrl: http://livekit:7880
+      LiveKit__PublicUrl: wss://livekit-dev.tutoringcrm.pl
     volumes:
       - api_storage:/app/storage
     depends_on:
       sqlserver:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      livekit:
         condition: service_healthy
     mem_limit: 1g
     cpus: 2

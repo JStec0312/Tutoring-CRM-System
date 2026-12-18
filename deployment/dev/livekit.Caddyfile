@@ -1,0 +1,5 @@
+# Add this site block to the existing edge Caddy configuration.
+# Caddy must be attached to the tutoring-dev-edge Docker network.
+livekit-dev.tutoringcrm.pl {
+    reverse_proxy tutoring-livekit-dev:7880
+}

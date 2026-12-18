@@ -44,7 +44,21 @@ Existing volume/network definitions, service storage mounts and SQL/RabbitMQ ima
 
 Changes to Compose are privileged infrastructure changes, authorized by the deployment SSH key. Protect the `dev` branch/environment accordingly; validation preserves deployment invariants and is not a sandbox for untrusted Compose. Additional config files, secrets, TLS and firewall rules must be prepared separately on the VPS.
 
-The initial template preserves the supplied VPS configuration. It does not provision LiveKit yet. Add its service and API settings once its public endpoint, credentials and network configuration are ready; Deploy API will then apply that Compose with its corresponding API image.
+## LiveKit on DEV
+
+The API stack includes LiveKit at `wss://livekit-dev.tutoringcrm.pl`. API uses `http://livekit:7880` internally. Both services receive the same credentials from the VPS `.env`; credentials are never sent to the frontend. LiveKit configuration is embedded in Compose, so it requires no additional mounted config file.
+
+Before deploying the first build with LiveKit, prepare the VPS:
+
+1. Point the DNS A record for `livekit-dev.tutoringcrm.pl` to the VPS public IPv4 address. Use DNS-only mode if the DNS provider offers HTTP proxying. Do not add an AAAA record unless IPv6 is configured too.
+2. Add `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and `LIVEKIT_NODE_IP` to `/opt/tutoringcrm/dev/web-api/.env`. Use a unique key and a random secret of at least 32 characters. `LIVEKIT_NODE_IP` must be the VPS public IPv4 address, not a Docker address. Generate values with `openssl rand -hex 12` (key) and `openssl rand -hex 32` (secret). Do not use the test fixture credentials.
+3. Add the site block from [livekit.Caddyfile](livekit.Caddyfile) to the existing edge Caddy configuration, validate it and reload Caddy. Caddy must join `tutoring-dev-edge`; it terminates TLS and forwards WebSocket traffic to `tutoring-livekit-dev:7880`. This file is a snippet, not a replacement for the existing Caddyfile. API deployment does not install it.
+4. Allow inbound `7881/tcp` and `7882/udp` in the VPS and provider firewalls. Existing HTTP/HTTPS ports must remain reachable for Caddy and certificate issuance. Port 7880 stays internal to Docker.
+5. Run **Build API**, then **Deploy API** using that new build ID. Deploying an earlier build will not add LiveKit. The release controller starts the new service and waits for its HTTP healthcheck.
+
+After deployment, check `docker compose ps livekit api` from the API directory, open `https://livekit-dev.tutoringcrm.pl` (expected HTTP 200), and join a lesson from two devices on different networks. Check audio/video in both directions. An issued token alone does not verify media connectivity.
+
+TURN is disabled in this initial setup. Networks that block direct UDP and TCP media may require a separate TURN configuration. See the [LiveKit deployment guide](https://docs.livekit.io/transport/self-hosting/deployment/) and [port reference](https://docs.livekit.io/transport/self-hosting/ports-firewall/).
 
 ## Verify
 
