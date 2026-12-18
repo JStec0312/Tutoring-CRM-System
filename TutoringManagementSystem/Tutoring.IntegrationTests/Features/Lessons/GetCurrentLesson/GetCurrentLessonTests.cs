@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Tutoring.Api.Features.Lessons.GetCurrentLesson;
 using Tutoring.Domain.Lessons;
+using Tutoring.Domain.Students;
 using Tutoring.IntegrationTests.Infrastructure;
 
 namespace Tutoring.IntegrationTests.Features.Lessons.GetCurrentLesson;
@@ -33,7 +34,34 @@ public sealed class GetCurrentLessonTests(IntegrationTestFixture fixture) : Less
         var current = (await ReadAsync(false, student.AccessToken)).Lesson!;
         Assert.Equal(lessonId, current.LessonId);
         Assert.Equal("current-tutor", current.TutorUserName);
+        Assert.True(current.StudentHasAccount);
         Assert.Null((await ReadAsync(false, outsider.AccessToken)).Lesson);
+    }
+
+    [Fact]
+    public async Task ManualStudent_CurrentLessonHasNoStudentAccount()
+    {
+        var tutor = await CreateTutorAsync("manual-current@test.pl", "manual-current");
+        var now = DateTimeOffset.UtcNow;
+        var studentId = await ExecuteDbAsync(async db =>
+        {
+            var student = new Student(new StudentDisplayName("Manual student"), now);
+            db.Students.Add(student);
+            await db.SaveChangesAsync();
+            return student.Id.Value;
+        });
+        var agreement = await CreateAgreementAsync(tutor.Email, studentId);
+        var lessonId = await CreateLessonAsync(agreement, now.AddMinutes(-10), now.AddMinutes(50));
+        await ExecuteDbAsync(async db =>
+        {
+            var lesson = await db.Lessons.SingleAsync(item => item.Id == new LessonId(lessonId));
+            lesson.Start(now);
+            await db.SaveChangesAsync();
+        });
+
+        var current = (await ReadAsync(true, tutor.AccessToken)).Lesson!;
+        Assert.Equal(lessonId, current.LessonId);
+        Assert.False(current.StudentHasAccount);
     }
 
     [Fact]

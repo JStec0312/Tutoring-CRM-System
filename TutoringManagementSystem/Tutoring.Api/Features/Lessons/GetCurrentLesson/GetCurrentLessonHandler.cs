@@ -25,7 +25,8 @@ public sealed class GetCurrentLessonHandler(TutoringDbContext db, ILogger<GetCur
             .OrderBy(lesson => lesson.TimeSlot.StartsAtUtc)
             .Select(lesson => new CurrentLessonItemResponse(lesson.Id.Value, lesson.TutoringAgreementId.Value,
                 lesson.Agreement.Subject.Name, lesson.TimeSlot.StartsAtUtc, lesson.TimeSlot.EndsAtUtc,
-                lesson.Agreement.Student.DisplayName.Value, lesson.Agreement.Tutor.Account.Profile.UserName))
+                lesson.Agreement.Student.DisplayName.Value, lesson.Agreement.Tutor.Account.Profile.UserName,
+                lesson.Agreement.Student.UserAccountId != null))
             .FirstOrDefaultAsync(cancellationToken);
 
         logger.LogInformation("Current lesson read. AccountId: {AccountId}, TutorOnly: {TutorOnly}, LessonId: {LessonId}, RequestMetadata: {RequestMetadata}",
