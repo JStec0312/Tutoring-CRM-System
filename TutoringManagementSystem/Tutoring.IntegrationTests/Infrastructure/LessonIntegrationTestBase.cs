@@ -23,9 +23,6 @@ public abstract class LessonIntegrationTestBase(IntegrationTestFixture fixture) 
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = "Tutor",
-                LastName = "Test",
-                PhoneNumber = (string?)null
             });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);

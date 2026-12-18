@@ -15,6 +15,6 @@ public sealed class GetProfileHandler(TutoringDbContext db) : IRequestHandler<Ge
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new UserAccountNotFoundException(request.AccountId.Value);
 
-        return new ProfileResponse(profile.FirstName, profile.LastName, profile.PhoneNumber?.Value);
+        return new ProfileResponse(profile.UserName);
     }
 }

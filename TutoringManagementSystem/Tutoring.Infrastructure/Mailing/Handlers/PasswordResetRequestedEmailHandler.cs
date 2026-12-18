@@ -37,7 +37,6 @@ public sealed class PasswordResetRequestedEmailHandler(
             recipient: integrationEvent.Email,
             subject: PasswordResetEmailTemplate.Subject,
             htmlBody: PasswordResetEmailTemplate.Render(
-                integrationEvent.FirstName,
                 resetUrl),
             cancellationToken: cancellationToken);
     }

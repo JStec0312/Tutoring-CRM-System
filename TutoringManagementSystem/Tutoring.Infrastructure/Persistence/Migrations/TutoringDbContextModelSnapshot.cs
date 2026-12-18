@@ -938,21 +938,6 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("UserAccountId")
                                 .HasColumnType("uniqueidentifier");
 
-                            b1.Property<string>("FirstName")
-                                .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)")
-                                .HasColumnName("FirstName");
-
-                            b1.Property<string>("LastName")
-                                .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)")
-                                .HasColumnName("LastName");
-
-                            b1.Property<string>("PhoneNumber")
-                                .HasMaxLength(30)
-                                .HasColumnType("nvarchar(30)")
-                                .HasColumnName("PhoneNumber");
-
                             b1.Property<string>("UserName")
                                 .IsRequired()
                                 .HasMaxLength(100)

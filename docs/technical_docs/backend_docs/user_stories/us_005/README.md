@@ -21,11 +21,9 @@ The endpoint requires the `Tutor` role. It returns `401 Unauthorized` for missin
 - The response contains one `AssignedStudentResponse` per student. Its top-level `status` is the student status.
 - Student-level data is resolved from the `Student` entity and its associated `UserAccount`.
 - `Email` is returned from `Student.Account.Email`.
-- `PhoneNumber` is returned from `Student.Account.Profile.PhoneNumber`.
-- `FirstName` and `LastName` are also resolved from the student's account profile.
 - Agreement-specific data is returned in the `Agreements` collection as `StudentAgreementResponse`.
 - Each agreement contains its title, subject, agreement status, hourly rate, currency code, and tutor-maintained private notes. The rate and currency are null when no rate has been set. T02 filters students using the nested agreement status.
-- Managed students without a `UserAccount` have `null` account-derived fields such as first name, last name, email, and phone number, while their tutoring agreements are still returned normally.
+- Managed students without a `UserAccount` have a `null` email, while their tutoring agreements are still returned normally.
 - Ended agreements and agreements belonging to other tutors are excluded.
 
 ## Response structure
@@ -34,10 +32,7 @@ The endpoint requires the `Tutor` role. It returns `401 Unauthorized` for missin
 AssignedStudentResponse
 ├── StudentId
 ├── DisplayName
-├── FirstName
-├── LastName
 ├── Email
-├── PhoneNumber
 ├── Status
 └── Agreements[]
     ├── TutoringAgreementId

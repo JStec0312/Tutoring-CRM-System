@@ -173,7 +173,7 @@ public sealed class SignInWithGoogleTests(IntegrationTestFixture fixture) : Inte
         {
             var account = new UserAccount(
                 new EmailAddress(email), new PasswordHash("seeded-hash"),
-                new PersonalProfile("google-test", "Google", "Test", null), Now);
+                new PersonalProfile("google-test"), Now);
             account.AssignRole(UserRole.Tutor);
             if (active)
                 account.Activate();

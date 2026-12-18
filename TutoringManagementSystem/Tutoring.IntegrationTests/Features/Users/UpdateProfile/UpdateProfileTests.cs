@@ -18,9 +18,6 @@ public sealed class UpdateProfileTests(
             new
             {
                 UserName = "updated-user",
-                FirstName = "Updated",
-                LastName = "User",
-                PhoneNumber = "123456789"
             });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -40,9 +37,6 @@ public sealed class UpdateProfileTests(
             new
             {
                 UserName = "updated-user",
-                FirstName = "Updated",
-                LastName = "User",
-                PhoneNumber = "123456789"
             });
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -53,9 +47,6 @@ public sealed class UpdateProfileTests(
                 .SingleAsync(account => account.Email.Value == email));
 
         Assert.Equal("updated-user", account.Profile.UserName);
-        Assert.Equal("Updated", account.Profile.FirstName);
-        Assert.Equal("User", account.Profile.LastName);
-        Assert.Equal("123456789", account.Profile.PhoneNumber!.Value);
     }
 
     [Fact]
@@ -72,43 +63,6 @@ public sealed class UpdateProfileTests(
             new
             {
                 UserName = "first",
-                FirstName = "Second",
-                LastName = "User",
-                PhoneNumber = (string?)null
-            });
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task UpdateProfile_WithExistingPhoneNumber_ShouldReturnConflict()
-    {
-        const string password = "Password123!";
-        await RegisterAndConfirmStudentAsync("first@test.pl", password);
-        await RegisterAndConfirmStudentAsync("second@test.pl", password);
-
-        var firstAccessToken = (await LoginAsync("first@test.pl", password)).Login.AccessToken;
-        var secondAccessToken = (await LoginAsync("second@test.pl", password)).Login.AccessToken;
-
-        var firstUpdateResponse = await SendUpdateProfileAsync(
-            firstAccessToken,
-            new
-            {
-                UserName = "first",
-                FirstName = "First",
-                LastName = "User",
-                PhoneNumber = "123456789"
-            });
-        Assert.Equal(HttpStatusCode.NoContent, firstUpdateResponse.StatusCode);
-
-        var response = await SendUpdateProfileAsync(
-            secondAccessToken,
-            new
-            {
-                UserName = "second",
-                FirstName = "Second",
-                LastName = "User",
-                PhoneNumber = "123456789"
             });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);

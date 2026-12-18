@@ -59,18 +59,8 @@ public sealed class RegisterWithGoogleHandler(
         {
             throw new UsernameAlreadyTakenException(userName);
         }
-        // Validate and check the requested phone number if provided.
-        PhoneNumber? phoneNumber = null;
-        if (request.PhoneNumber is not null)
-        {
-            phoneNumber = new PhoneNumber(request.PhoneNumber);
-            if (await dbContext.UserAccounts.AnyAsync(user => user.Profile.PhoneNumber == phoneNumber, cancellationToken))
-            {
-                throw new PhoneNumberAlreadyTakenException(request.PhoneNumber);
-            }
-        }
         // Create the personal profile and user account.
-        var profile = new PersonalProfile(userName, request.FirstName, request.LastName, phoneNumber);
+        var profile = new PersonalProfile(userName);
         var account = new UserAccount(new EmailAddress(continuation.Email), passwordHash: null, profile, now);
         account.AssignRole(role);
         account.Activate();

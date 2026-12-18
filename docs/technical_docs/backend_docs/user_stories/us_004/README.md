@@ -3,7 +3,7 @@
 
 ## Scope
 
-An authenticated user can read their first name, last name and phone number, and update those fields and their username. The signed-in password change verifies the current password. The reset-token flow continues to support users who cannot sign in.
+An authenticated user can read and update their username. The signed-in password change verifies the current password. The reset-token flow continues to support users who cannot sign in.
 
 ## FILES
 
@@ -14,15 +14,16 @@ An authenticated user can read their first name, last name and phone number, and
 
 | Method | Endpoint | Auth | Result |
 | --- | --- | --- | --- |
-| GET | `/api/users/me/profile` | JWT | Returns first name, last name and phone number for the authenticated account. |
-| PUT | `/api/users/me/profile` | JWT | Updates username/name/phone for the authenticated account, returns `204 No Content`. |
+| GET | `/api/users/me/profile` | JWT | Returns the username for the authenticated account. |
+| PUT | `/api/users/me/profile` | JWT | Updates the username for the authenticated account, returns `204 No Content`. |
 | PUT | `/api/users/me/password` | JWT | Verifies `currentPassword`, applies the password policy to `newPassword` and returns `204 No Content`. An incorrect current password returns `400 Auth.IncorrectCurrentPassword`. |
 | POST | `/api/auth/password-reset/request` | Anonymous | Returns `204 No Content` for password accounts, unknown emails, and inactive accounts. Active Google-linked accounts without a password return `409 Auth.GoogleAccountHasNoPassword` and receive no reset email. |
 | POST | `/api/auth/password-reset` | Anonymous (reset token) | Sets a new password for a valid, unused, unexpired token, returns `204 No Content`. |
 
 ## Implementation
 
-- Profile updates preserve the username when omitted. Null first name, last name or phone number clears the field. The endpoint checks username and phone uniqueness against other accounts.
+- Profile updates preserve the username when omitted. The endpoint checks username uniqueness against other accounts. First name, last name and phone number are no longer collected or returned.
+- `RemoveAccountPersonalDetails` drops these three columns from `UserAccounts` and removes `FirstName` from existing registration and password reset outbox payloads. Queued email tokens are preserved. Rolling back recreates empty columns; it does not restore deleted data.
 - A signed-in password change saves the new hash and revokes active refresh and unused password reset tokens in the same transaction. Existing access tokens expire on their original schedule.
 - `RequestPasswordResetHandler` invalidates a user's other active reset tokens and creates a new one, saved with a `PasswordResetRequested` outbox event in the same transaction. It responds identically for unknown emails and inactive accounts to avoid leaking account existence.
 - Before invalidating or generating tokens, an active account with no password and an existing Google link raises `GoogleAccountHasNoPasswordException`. The frontend directs the user to Google sign-in. Google-linked accounts that already have a password retain normal reset behavior. This explicit response reveals Google-only account status for an active matching email; unknown and inactive accounts still return `204`.

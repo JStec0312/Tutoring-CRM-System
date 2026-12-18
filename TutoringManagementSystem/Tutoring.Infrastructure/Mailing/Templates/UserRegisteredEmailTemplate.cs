@@ -8,13 +8,8 @@ public static class UserRegisteredEmailTemplate
         "Confirm your Tutoring CRM account";
 
     public static string Render(
-        string? firstName,
         string confirmationUrl)
     {
-        var greeting = string.IsNullOrWhiteSpace(firstName)
-            ? "Cześć!"
-            : $"Cześć {HtmlEncoder.Default.Encode(firstName)}!";
-
         var encodedConfirmationUrl =
             HtmlEncoder.Default.Encode(confirmationUrl);
 
@@ -25,7 +20,7 @@ public static class UserRegisteredEmailTemplate
                 <meta charset="UTF-8">
             </head>
             <body>
-                <h1>{greeting}</h1>
+                <h1>Cześć!</h1>
 
                 <p>
                     Twoje konto zostało utworzone.

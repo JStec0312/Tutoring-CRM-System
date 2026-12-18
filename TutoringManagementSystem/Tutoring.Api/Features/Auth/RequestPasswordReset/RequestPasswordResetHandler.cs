@@ -80,7 +80,6 @@ public sealed class RequestPasswordResetHandler(
             new PasswordResetRequestedIntegrationEvent(
                 UserId: userAccount.Id.Value,
                 Email: userAccount.Email.Value,
-                FirstName: userAccount.Profile.FirstName,
                 ResetToken: generatedToken.Value);
 
         var outboxMessage = new OutboxMessage

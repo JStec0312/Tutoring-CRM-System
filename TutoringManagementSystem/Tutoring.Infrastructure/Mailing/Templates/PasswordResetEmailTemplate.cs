@@ -6,17 +6,12 @@ public static class PasswordResetEmailTemplate
         "Reset your Tutoring CRM password";
 
     public static string Render(
-        string? firstName,
         string resetUrl)
     {
-        var greeting = string.IsNullOrWhiteSpace(firstName)
-            ? "Hello"
-            : $"Hello {firstName}";
-
         return $$"""
         <html>
         <body>
-            <p>{{greeting}},</p>
+            <p>Hello,</p>
 
             <p>
                 We received a request to reset your password.

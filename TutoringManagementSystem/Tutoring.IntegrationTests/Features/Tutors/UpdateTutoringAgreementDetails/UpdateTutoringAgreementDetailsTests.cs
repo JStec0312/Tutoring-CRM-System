@@ -168,7 +168,7 @@ public sealed class UpdateTutoringAgreementDetailsTests(
     private async Task<TestTutor> CreateTutorAsync(string email, string userName)
     {
         var response = await Client.PostAsJsonAsync("/api/auth/register/tutor",
-            new { Email = email, UserName = userName, Password, FirstName = "Tutor", LastName = "Test", PhoneNumber = (string?)null });
+            new { Email = email, UserName = userName, Password });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         await ConfirmEmailAsync(await GetVerificationTokenAsync(email));
         var session = await LoginAsync(email, Password);

@@ -462,9 +462,6 @@ public sealed class MarkLessonChargesPaidTests(
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = "Test",
-                LastName = "Tutor",
-                PhoneNumber = (string?)null
             });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         await ConfirmEmailAsync(await GetVerificationTokenAsync(email));

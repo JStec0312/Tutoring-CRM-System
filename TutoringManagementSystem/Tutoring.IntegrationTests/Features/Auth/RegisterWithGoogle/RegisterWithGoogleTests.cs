@@ -147,7 +147,7 @@ public sealed class RegisterWithGoogleTests(IntegrationTestFixture fixture) : In
     }
 
     private static RegisterWithGoogleRequest CreateRequest() =>
-        new(Token, "Tutor", "googleUser", "Test", "User", null);
+        new(Token, "Tutor", "googleUser");
 
     private static async Task<SignInWithGoogleResponse> ReadResponseAsync(HttpResponseMessage response) =>
         Assert.IsType<SignInWithGoogleResponse>(

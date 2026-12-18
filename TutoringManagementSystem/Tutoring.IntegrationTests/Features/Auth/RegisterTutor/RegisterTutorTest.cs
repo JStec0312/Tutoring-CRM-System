@@ -20,9 +20,6 @@ public sealed class RegisterTutorTests(
             Email = "tutor@test.pl",
             UserName = "tutor1",
             Password = "Password123!",
-            FirstName = "Jane",
-            LastName = "Tutor",
-            PhoneNumber = "+48123456789"
         };
 
         var response = await Client.PostAsJsonAsync(
@@ -43,9 +40,6 @@ public sealed class RegisterTutorTests(
         Assert.Equal(registration.UserId, tutor.UserAccountId.Value);
         Assert.Equal(request.Email, tutor.Account.Email.Value);
         Assert.Equal(request.UserName, tutor.Account.Profile.UserName);
-        Assert.Equal(request.FirstName, tutor.Account.Profile.FirstName);
-        Assert.Equal(request.LastName, tutor.Account.Profile.LastName);
-        Assert.Equal(request.PhoneNumber, tutor.Account.Profile.PhoneNumber!.Value);
 
         var roleAssignment = await ExecuteDbAsync(dbContext =>
             dbContext.UserAccountRoles.SingleAsync());
@@ -102,33 +96,6 @@ public sealed class RegisterTutorTests(
             Email = "second-tutor@test.pl",
             UserName = "tutor1",
             Password = "Password123!"
-        };
-
-        await Client.PostAsJsonAsync("/api/auth/register/tutor", firstRequest);
-
-        var response = await Client.PostAsJsonAsync(
-            "/api/auth/register/tutor",
-            secondRequest);
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task RegisterTutor_WithDuplicatePhoneNumber_ShouldReturnConflict()
-    {
-        var firstRequest = new
-        {
-            Email = "first-tutor@test.pl",
-            UserName = "tutor1",
-            Password = "Password123!",
-            PhoneNumber = "+48123456789"
-        };
-        var secondRequest = new
-        {
-            Email = "second-tutor@test.pl",
-            UserName = "tutor2",
-            Password = "Password123!",
-            PhoneNumber = "+48123456789"
         };
 
         await Client.PostAsJsonAsync("/api/auth/register/tutor", firstRequest);

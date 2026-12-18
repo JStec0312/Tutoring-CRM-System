@@ -11,7 +11,7 @@ public class UserAccountTest
     {
         var email = new EmailAddress("test@example.com");
         var passwordHash = new PasswordHash("hashed-value");
-        var profile = new PersonalProfile("john.doe", "John", "Doe", null);
+        var profile = new PersonalProfile("john.doe");
 
         return new UserAccount(email, passwordHash, profile, CreatedAtUtc);
     }
@@ -21,7 +21,7 @@ public class UserAccountTest
     {
         var email = new EmailAddress("test@example.com");
         var passwordHash = new PasswordHash("hashed-value");
-        var profile = new PersonalProfile("john.doe", "John", "Doe", null);
+        var profile = new PersonalProfile("john.doe");
 
         var userAccount = new UserAccount(email, passwordHash, profile, CreatedAtUtc);
 
@@ -87,7 +87,7 @@ public class UserAccountTest
     {
         var account = new UserAccount(
             new EmailAddress("google@example.com"), passwordHash: null,
-            new PersonalProfile("google-user", null, null, null), DateTimeOffset.UtcNow);
+            new PersonalProfile("google-user"), DateTimeOffset.UtcNow);
 
         Assert.Null(account.PasswordHash);
 

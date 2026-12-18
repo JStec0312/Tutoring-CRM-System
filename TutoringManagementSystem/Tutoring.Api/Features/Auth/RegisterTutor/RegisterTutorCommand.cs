@@ -7,8 +7,5 @@ public sealed record RegisterTutorCommand(
     string Email,
     string Password,
     string UserName,
-    string? FirstName,
-    string? LastName,
-    string? PhoneNumber,
     RequestMetadata Metadata
 ) : IRequest<RegisterTutorResponse>;

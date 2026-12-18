@@ -483,9 +483,6 @@ public sealed class CancelLessonTests(
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = "Tutor",
-                LastName = "Test",
-                PhoneNumber = (string?)null
             });
 
         Assert.Equal(

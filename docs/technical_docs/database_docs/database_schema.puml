@@ -12,9 +12,6 @@ entity UserAccounts {
     Email : nvarchar(320) <<UQ>>
     PasswordHash : nvarchar(256)
     UserName : nvarchar(100)
-    FirstName : nvarchar(100) <<nullable>>
-    LastName : nvarchar(100) <<nullable>>
-    PhoneNumber : nvarchar(30) <<nullable>>
     Status : nvarchar(50)
     CreatedAtUtc : datetimeoffset
 }
@@ -51,7 +48,6 @@ entity TutoringAgreements {
     HourlyRateAmount : decimal(18,2) <<nullable>>
     HourlyRateCurrencyCode : char(3) <<nullable>>
     ContactEmail : nvarchar(320) <<nullable>>
-    ContactPhoneNumber : nvarchar(30) <<nullable>>
     Status : nvarchar(50)
     PrivateNotes : nvarchar(2000) <<nullable>>
     CreatedAtUtc : datetimeoffset

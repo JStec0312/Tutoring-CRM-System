@@ -553,9 +553,6 @@ public sealed class GetCalendarLessonsTests(
                 Email = email,
                 UserName = userName,
                 Password,
-                FirstName = "Tutor",
-                LastName = "Test",
-                PhoneNumber = (string?)null
             });
 
         Assert.Equal(

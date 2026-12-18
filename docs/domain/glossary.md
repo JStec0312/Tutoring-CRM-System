@@ -43,21 +43,17 @@ Represents an account used to authenticate a person and authorize access to the 
 **Type:** Value Object
 
 **Domain meaning:**  
-Contains personal information shared by the roles associated with a user account.
+Contains the username shared by the roles associated with a user account.
 
 **Fields:**
 
 | Field | Type | Meaning |
 |---|---|---|
 | `userName` | `String` | Required username stored in the account profile |
-| `firstName` | `String` | First name of the account owner |
-| `lastName` | `String` | Last name of the account owner |
-| `phoneNumber` | `PhoneNumber` | Optional contact phone number |
 
 **Connections:**
 
 - Belongs to one `UserAccount`.
-- May own one `PhoneNumber`.
 
 ---
 
@@ -78,25 +74,6 @@ Represents a validated, whitespace-trimmed email address.
 
 - Belongs to `UserAccount`.
 - Is used as the recipient of `StudentInvitation`.
-
----
-
-## PhoneNumber
-
-**Type:** Value Object
-
-**Domain meaning:**  
-Represents a non-empty, whitespace-trimmed telephone number.
-
-**Fields:**
-
-| Field | Type | Meaning |
-|---|---|---|
-| `value` | `String` | Telephone number value |
-
-**Connections:**
-
-- May belong to `PersonalProfile`.
 
 ---
 
@@ -194,7 +171,6 @@ The agreement stores conditions that belong to a specific cooperation rather tha
 | `subject` | `Subject` | Subject taught under the agreement |
 | `hourlyRate` | `HourlyRate` | Optional individual price per tutoring hour |
 | `contactEmail` | `EmailAddress` | Optional tutor-maintained contact email for the cooperation |
-| `contactPhoneNumber` | `PhoneNumber` | Optional tutor-maintained contact phone for the cooperation |
 | `status` | `AgreementStatus` | Current state of the cooperation |
 | `privateNotes` | `String` | Optional tutor's private notes about the cooperation |
 
