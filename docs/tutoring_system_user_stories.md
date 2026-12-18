@@ -126,3 +126,4 @@ Source: original project PDF brief.
 | US-070 | P1 | Administration | As an administrator, I want to manage access rules, backups, and data deletion so that user data protection assumptions are met. |
 | US-071 | P2 | Business Model | As a beginner tutor, I want to use a free app plan so that I can start working without fixed subscription costs. |
 | US-072 | P3 | Business Model | As a user, I want to upgrade to a paid plan without ads and with additional features so that the app matches larger needs. |
+| US-074 | P1 | Data Security | As an authenticated user, I want to download my personal data as JSON so that I can inspect the information stored about me. [Details](technical_docs/backend_docs/user_stories/us_074/README.md) |
