@@ -89,3 +89,7 @@ dotnet test Tutoring.IntegrationTests/Tutoring.IntegrationTests.csproj --no-buil
 ```
 
 Integration tests use the shared isolated SQL Server Testcontainer and a temporary storage directory, reset between tests.
+
+## Azure Blob Storage
+
+The upload slice uses the selected `IFileStorage` provider. See [Azure Blob Storage configuration and migration](../../../../data_security/azure_blob_storage.md) for SAS configuration, operation semantics and deployment prerequisites. The HTTP contract is unchanged.

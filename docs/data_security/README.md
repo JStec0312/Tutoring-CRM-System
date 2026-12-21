@@ -10,3 +10,5 @@ These mechanisms support protection of CRM data through access control, encrypti
 | SQL Server Audit | Record configured database and security events | SQL Server and database | [Server audit](server_audit.md) |
 
 JWT controls API access, TDE protects database files at rest, and SQL Server Audit records selected SQL activity. They address different parts of the data lifecycle and do not replace one another.
+
+[Azure Blob Storage with SAS](azure_blob_storage.md) documents the optional storage provider, configuration and migration prerequisites.

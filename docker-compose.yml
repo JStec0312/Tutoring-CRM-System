@@ -135,12 +135,21 @@ services:
 
       Smtp__Host: mailpit
       Smtp__Port: 1025
+      Smtp__UseStartTls: "false"
+      Smtp__UserName: ""
+      Smtp__Password: ""
+      Smtp__FromEmail: noreply@tutoring.local
+      Smtp__FromName: Tutoring CRM
 
 
       LiveKit__ApiKey: "${LIVEKIT_API_KEY}"
       LiveKit__ApiSecret: "${LIVEKIT_API_SECRET}"
       LiveKit__InternalUrl: "http://livekit:7880"
       LiveKit__PublicUrl: "${LIVEKIT_PUBLIC_URL:-http://localhost:7880}"
+
+      FileStorage__Provider: "${FileStorage__Provider:-Local}"
+      AzureBlobStorage__ContainerUri: "${AzureBlobStorage__ContainerUri:-}"
+      AzureBlobStorage__SasToken: "${AzureBlobStorage__SasToken:-}"
     volumes:
       - api-storage:/app/storage
     ports:

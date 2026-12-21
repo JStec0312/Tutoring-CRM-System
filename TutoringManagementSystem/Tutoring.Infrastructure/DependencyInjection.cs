@@ -16,6 +16,7 @@ using Tutoring.Infrastructure.Messaging.RabbitMq;
 using Tutoring.Infrastructure.Persistence;
 using Tutoring.Infrastructure.StudentInvitations;
 
+
 namespace Tutoring.Infrastructure;
 
 public static class InfrastructureServiceCollectionExtensions
@@ -31,7 +32,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.Configure<OutboxOptions>(
             configuration.GetSection(OutboxOptions.SectionName));
-        
+
         services.Configure<EmailVerificationOptions>(
             configuration.GetSection(
             EmailVerificationOptions.SectionName));
@@ -39,18 +40,16 @@ public static class InfrastructureServiceCollectionExtensions
         services.Configure<PasswordResetOptions>(
             configuration.GetSection(
             PasswordResetOptions.SectionName));
-        
+
         services.Configure<StudentInvitationOptions>(
             configuration.GetSection(StudentInvitationOptions.SectionName));
 
-        services.AddOptions<FileStorageOptions>()
-            .Bind(configuration.GetSection(FileStorageOptions.SectionName))
-            .Validate(FileStorageOptions.IsValid, "FileStorage:RootPath must be configured.")
-            .ValidateOnStart();
-        
+
+        //This method determines whether top use local or azure file storage
+        services.AddFileStorage(configuration);
         services.Configure<LiveKitOptions>(
             configuration.GetSection(LiveKitOptions.SectionName));
-        
+
         services.AddDbContext<TutoringDbContext>(options =>
             options.UseSqlServer(
                 configuration.GetConnectionString("DefaultConnection")));
@@ -69,7 +68,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IEmailVerificationTokenGenerator, EmailVerificationTokenGenerator>();
         services.AddScoped<IPasswordResetTokenGenerator, PasswordResetTokenGenerator>();
         services.AddScoped<IStudentInvitationTokenGenerator, StudentInvitationTokenGenerator>();
-        services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddOptions<MaterialUploadOptions>()
             .Bind(configuration.GetSection(MaterialUploadOptions.SectionName))
             .Validate(MaterialUploadOptions.IsValid, "Invalid material upload policy.")
@@ -94,4 +92,5 @@ public static class InfrastructureServiceCollectionExtensions
 
         return services;
     }
+
 }
