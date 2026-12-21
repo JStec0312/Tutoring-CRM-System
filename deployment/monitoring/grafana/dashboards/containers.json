@@ -1,0 +1,70 @@
+{
+  "uid": "tutoring-containers",
+  "title": "Container resources",
+  "description": "Per-container CPU and memory metrics from cAdvisor. CPU usage is relative to one logical CPU: 100% means one fully used CPU, and values above 100% are valid. Memory is the working set, not a percentage of the container memory limit.",
+  "tags": ["monitoring", "containers"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "15s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "CPU usage (100% = one logical CPU)",
+      "description": "CPU time used per second, expressed as a percentage of one logical CPU. A container using two full CPUs reports 200%.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (instance, name) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\", image!=\"\", name!=\"\", cpu=\"total\"}[$__rate_interval]))",
+          "legendFormat": "{{name}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0, "decimals": 1 },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull", "max"]
+        },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 2,
+      "title": "RAM working set",
+      "description": "Container memory working set in MiB. This excludes inactive file cache and is not the container memory limit.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (instance, name) (container_memory_working_set_bytes{job=\"cadvisor\", image!=\"\", name!=\"\"}) / 1024 / 1024",
+          "legendFormat": "{{name}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "suffix:MiB", "min": 0, "decimals": 1 },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull", "max"]
+        },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    }
+  ]
+}

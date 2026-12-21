@@ -1,0 +1,21 @@
+services:
+  grafana:
+    ports:
+      - "127.0.0.1:3000:3000"
+  prometheus:
+    ports:
+      - "127.0.0.1:9090:9090"
+  node-exporter:
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --no-collector.filesystem
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+  cadvisor:
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
