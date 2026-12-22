@@ -1,0 +1,60 @@
+services:
+  grafana:
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+    secrets:
+      - grafana_admin_password
+    mem_limit: 256m
+    cpus: 0.5
+
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    networks:
+      - default
+      - api
+    mem_limit: 768m
+    cpus: 0.5
+
+  node-exporter:
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+    volumes:
+      - /:/host:ro,rslave
+    mem_limit: 128m
+    cpus: 0.25
+
+  cadvisor:
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    mem_limit: 256m
+    cpus: 0.5
+
+  sql-exporter:
+    networks:
+      - default
+      - api
+    mem_limit: 128m
+    cpus: 0.25
+
+networks:
+  api:
+    external: true
+    name: tutoring-dev_default
+
+secrets:
+  grafana_admin_password:
+    file: ./.secrets/grafana-admin-password.txt

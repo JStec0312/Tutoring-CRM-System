@@ -104,3 +104,6 @@ AGENTS.md
 !/TutoringManagementSystem/Tutoring.Api/appsettings.Local.json
 /TutoringManagementSystem/storage/
 /TutoringManagementSystem/Tutoring.Api/storage/
+
+
+/deployment/monitoring/.secrets/
