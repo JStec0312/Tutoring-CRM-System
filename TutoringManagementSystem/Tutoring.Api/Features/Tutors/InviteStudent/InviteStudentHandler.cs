@@ -39,12 +39,6 @@ public sealed class InviteStudentHandler(
 
         if (tutor is null)
         {
-            logger.LogWarning(
-                "Tutor not found while creating student invitation. UserId: {UserId}, Recipient: {Recipient}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.Email,
-                request.RequestMetadata);
-
             throw new TutorNotFoundException(
                 request.UserAccountId.Value);
         }
@@ -61,12 +55,6 @@ public sealed class InviteStudentHandler(
 
         if (!recipientIsRegisteredStudent)
         {
-            logger.LogWarning(
-                "Student invitation recipient is not a registered student. TutorId: {TutorId}, Recipient: {Recipient}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                recipient.Value,
-                request.RequestMetadata);
-
             throw StudentNotFoundException.ForRecipientEmail();
         }
 
@@ -83,12 +71,6 @@ public sealed class InviteStudentHandler(
 
         if (existingAgreement)
         {
-            logger.LogWarning(
-                "Student is already assigned to tutor. TutorId: {TutorId}, Recipient: {Recipient}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                recipient.Value,
-                request.RequestMetadata);
-
             throw new StudentAlreadyAssignedException(
                 recipient.Value);
         }
@@ -110,7 +92,7 @@ public sealed class InviteStudentHandler(
 
         var title = new AgreementTitle(
             request.Title);
-        
+
         var subject = new Subject(
             request.Subject);
 
@@ -168,12 +150,10 @@ public sealed class InviteStudentHandler(
             $"{options.Value.FrontendBaseUrl.TrimEnd('/')}" +
             $"/invitations/{Uri.EscapeDataString(generatedToken.rawToken)}";
 
-        logger.LogInformation(
-            "Student invitation created. InvitationId: {InvitationId}, TutorId: {TutorId}, Recipient: {Recipient}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Student invitation created. InvitationId: {InvitationId}, TutorId: {TutorId}, TraceId: {TraceId}",
             invitation.Id.Value,
             tutor.Id.Value,
-            recipient.Value,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return new InviteStudentResponse(
             invitation.Id.Value,

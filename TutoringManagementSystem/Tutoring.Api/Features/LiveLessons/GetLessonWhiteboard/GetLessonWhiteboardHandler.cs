@@ -42,12 +42,11 @@ public sealed class GetLessonWhiteboardHandler(
             updatedAtUtc = whiteboard.UpdatedAtUtc;
         }
 
-        logger.LogInformation(
-            "Lesson whiteboard read. LessonId: {LessonId}, AccountId: {AccountId}, Version: {Version}, RequestMetadata: {RequestMetadata}",
+        logger.LogDebug("Lesson whiteboard read. LessonId: {LessonId}, AccountId: {AccountId}, Version: {Version}, TraceId: {TraceId}",
             request.LessonId,
             request.AccountId.Value,
             version,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return new GetLessonWhiteboardResponse(
             request.LessonId,

@@ -6,6 +6,6 @@ public sealed record RequestMetadata(
     string? TraceId)
 {
     public override string ToString() =>
-        $"IpAddress: {IpAddress}, UserAgent: {UserAgent}, TraceId: {TraceId}";
+        $"TraceId: {TraceId}";
 
 }

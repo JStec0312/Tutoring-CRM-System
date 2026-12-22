@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.GetOverdueTutoringAgreements;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/tutoring-agreements")]
 public sealed class GetOverdueTutoringAgreementsController(
-    ISender sender,
-    ILogger<GetOverdueTutoringAgreementsController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpGet("overdue")]
@@ -30,11 +29,6 @@ public sealed class GetOverdueTutoringAgreementsController(
             IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
             UserAgent: Request.Headers.UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-
-        logger.LogInformation(
-            "Overdue tutoring agreements requested. UserAccountId: {UserAccountId}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            metadata);
 
         var agreements = await sender.Send(
             new GetOverdueTutoringAgreementsQuery(

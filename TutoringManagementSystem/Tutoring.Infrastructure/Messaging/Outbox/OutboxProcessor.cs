@@ -64,20 +64,17 @@ public sealed class OutboxProcessor(
 
                 message.Error = null;
 
-                logger.LogInformation(
-                    "Outbox message processed. MessageId: {MessageId}",
+                logger.LogInformation("Outbox message processed. MessageId: {MessageId}",
                     message.Id);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 message.RetryCount++;
 
-                message.Error = exception.Message;
+                message.Error = exception.GetType().Name;
 
-                logger.LogError(
-                    exception,
-                    "Failed to process outbox message. MessageId: {MessageId}",
-                    message.Id);
+                logger.LogError("Failed to process outbox message. MessageId: {MessageId}, ExceptionType: {ExceptionType}",
+                    message.Id, exception.GetType().Name);
             }
 
             try

@@ -26,12 +26,6 @@ public sealed class ScheduleLessonHandler(
 
         if (tutor is null)
         {
-            logger.LogWarning(
-                "Tutor not found while scheduling lesson. UserId: {UserId}, TutoringAgreementId: {TutoringAgreementId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.TutoringAgreementId,
-                request.RequestMetadata);
-
             throw new TutorNotFoundException(request.UserAccountId.Value);
         }
 
@@ -45,12 +39,6 @@ public sealed class ScheduleLessonHandler(
 
         if (agreement is null)
         {
-            logger.LogWarning(
-                "Tutoring agreement not found or not owned by tutor while scheduling lesson. TutorId: {TutorId}, TutoringAgreementId: {TutoringAgreementId}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                request.TutoringAgreementId,
-                request.RequestMetadata);
-
             throw new TutoringAgreementNotFoundByIdException(
                 tutor.Id.Value,
                 request.TutoringAgreementId);
@@ -113,14 +101,13 @@ public sealed class ScheduleLessonHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Lesson scheduled. LessonId: {LessonId}, TutorId: {TutorId}, TutoringAgreementId: {TutoringAgreementId}, StartsAtUtc: {StartsAtUtc}, EndsAtUtc: {EndsAtUtc}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Lesson scheduled. LessonId: {LessonId}, TutorId: {TutorId}, TutoringAgreementId: {TutoringAgreementId}, StartsAtUtc: {StartsAtUtc}, EndsAtUtc: {EndsAtUtc}, TraceId: {TraceId}",
             lesson.Id.Value,
             tutor.Id.Value,
             agreement.Id.Value,
             startsAtUtc,
             endsAtUtc,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return new ScheduleLessonResponse(lesson.Id.Value);
     }

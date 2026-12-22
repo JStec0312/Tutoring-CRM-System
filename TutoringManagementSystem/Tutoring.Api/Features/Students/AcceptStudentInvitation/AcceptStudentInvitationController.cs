@@ -11,8 +11,7 @@ namespace Tutoring.Api.Features.Students.AcceptStudentInvitation;
 [Authorize(Roles = nameof(UserRole.Student))]
 [Route("api/student-invitations")]
 public sealed class AcceptStudentInvitationController(
-    ISender sender,
-    ILogger<AcceptStudentInvitationController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPost("{token}/accept")]
@@ -32,20 +31,10 @@ public sealed class AcceptStudentInvitationController(
             TraceId:
                 HttpContext.TraceIdentifier);
 
-        logger.LogInformation(
-            "Student invitation acceptance requested. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-            subject,
-            metadata);
-
         if (!Guid.TryParse(
                 subject,
                 out var userAccountId))
         {
-            logger.LogWarning(
-                "Unauthorized student invitation acceptance attempt. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-                subject,
-                metadata);
-
             return Unauthorized();
         }
 

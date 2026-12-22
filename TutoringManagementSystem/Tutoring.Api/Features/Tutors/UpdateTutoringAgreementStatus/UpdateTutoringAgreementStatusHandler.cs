@@ -23,12 +23,6 @@ public sealed class UpdateTutoringAgreementStatusHandler(
 
         if (tutor is null)
         {
-            logger.LogWarning(
-                "Tutor not found while updating tutoring agreement status. UserId: {UserId}, TutoringAgreementId: {TutoringAgreementId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.TutoringAgreementId,
-                request.RequestMetadata);
-
             throw new TutorNotFoundException(request.UserAccountId.Value);
         }
 
@@ -44,17 +38,11 @@ public sealed class UpdateTutoringAgreementStatusHandler(
 
         if (agreement is null)
         {
-            logger.LogWarning(
-                "Tutoring agreement not found or not owned by tutor while updating tutoring agreement status. TutorId: {TutorId}, TutoringAgreementId: {TutoringAgreementId}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                request.TutoringAgreementId,
-                request.RequestMetadata);
-
             throw new TutoringAgreementNotFoundByIdException(
                 tutor.Id.Value,
                 request.TutoringAgreementId);
         }
-        
+
         if (request.IsActive)
         {
             agreement.Activate();
@@ -66,11 +54,10 @@ public sealed class UpdateTutoringAgreementStatusHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Tutoring agreement status updated. TutorId: {TutorId}, TutoringAgreementId: {TutoringAgreementId}, Status: {Status}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Tutoring agreement status updated. TutorId: {TutorId}, TutoringAgreementId: {TutoringAgreementId}, Status: {Status}, TraceId: {TraceId}",
             tutor.Id.Value,
             agreement.Id.Value,
             agreement.Status,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
     }
 }

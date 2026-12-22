@@ -19,13 +19,6 @@ public sealed class GetCalendarLessonsHandler(
         GetCalendarLessonsQuery request,
         CancellationToken cancellationToken)
     {
-        logger.LogInformation(
-            "Calendar lessons query started. UserAccountId: {UserAccountId}, FromUtc: {FromUtc}, ToUtc: {ToUtc}, RequestMetadata: {RequestMetadata}",
-            request.UserAccountId.Value,
-            request.FromUtc,
-            request.ToUtc,
-            request.RequestMetadata);
-
         var source = dbContext.Lessons.AsNoTracking();
         source = request.TutorOnly
             ? source.Where(lesson => lesson.Agreement.Tutor.UserAccountId == request.UserAccountId)
@@ -73,13 +66,12 @@ public sealed class GetCalendarLessonsHandler(
 
         var lessons = rows.Select(row => WithEstimate(row.Lesson, row.Rate)).ToArray();
 
-        logger.LogInformation(
-            "Calendar lessons query completed. UserAccountId: {UserAccountId}, LessonsCount: {LessonsCount}, FromUtc: {FromUtc}, ToUtc: {ToUtc}, RequestMetadata: {RequestMetadata}",
+        logger.LogDebug("Calendar lessons query completed. UserAccountId: {UserAccountId}, LessonsCount: {LessonsCount}, FromUtc: {FromUtc}, ToUtc: {ToUtc}, TraceId: {TraceId}",
             request.UserAccountId.Value,
             lessons.Length,
             request.FromUtc,
             request.ToUtc,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return lessons;
     }

@@ -40,10 +40,6 @@ public sealed class ResetPasswordHandler(
             passwordResetToken.IsInvalidated ||
             passwordResetToken.ExpiresAtUtc <= now)
         {
-            logger.LogWarning(
-                "Invalid password reset token. RequestMetadata: {RequestMetadata}",
-                request.Metadata);
-
             throw new InvalidPasswordResetTokenException();
         }
 
@@ -57,14 +53,8 @@ public sealed class ResetPasswordHandler(
 
         if (userAccount is null)
         {
-            logger.LogWarning(
-                "User for password reset token not found. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-                passwordResetToken.UserAccountId.Value,
-                request.Metadata);
-
             throw new InvalidPasswordResetTokenException();
         }
-
 
         passwordPolicyValidator.Validate(
             request.NewPassword);
@@ -114,10 +104,9 @@ public sealed class ResetPasswordHandler(
         await dbContext.SaveChangesAsync(
             cancellationToken);
 
-        logger.LogInformation(
-            "Password reset succeeded. UserId: {UserId}, RevokedSessions: {RevokedSessions}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Password reset succeeded. UserId: {UserId}, RevokedSessions: {RevokedSessions}, TraceId: {TraceId}",
             userAccount.Id.Value,
             activeRefreshTokens.Count,
-            request.Metadata);
+            request.Metadata.TraceId);
     }
 }

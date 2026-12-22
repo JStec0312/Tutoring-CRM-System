@@ -6,13 +6,11 @@ using Tutoring.Api.Features.Common.Http;
 
 namespace Tutoring.Api.Features.Auth.RefreshToken;
 
-
 [ApiController]
 [Route("api/auth/refresh")]
 public sealed class RefreshController(
     ISender sender,
-    IOptions<RefreshTokenOptions> refreshTokenOptions,
-    ILogger<RefreshController> logger
+    IOptions<RefreshTokenOptions> refreshTokenOptions
     )
     : ControllerBase
 {
@@ -22,21 +20,11 @@ public sealed class RefreshController(
     [HttpPost]
     public async Task<ActionResult<RefreshTokenResponse>> Refresh(
         CancellationToken cancellationToken)
-    {   
-        logger.LogInformation(
-            "Refreshing access token. IP: {IpAddress}, UserAgent: {UserAgent}, TraceId: {TraceId}",
-            HttpContext.Connection.RemoteIpAddress?.ToString(),
-            Request.Headers.UserAgent.ToString(),
-            HttpContext.TraceIdentifier);
-        
+    {
         var refreshToken =
             Request.Cookies[
                 _options.RefreshTokenCookieName];
-            logger.LogInformation(
-            "Refresh token cookie generated for  IP: {IpAddress}, UserAgent: {UserAgent}, TraceId: {TraceId}",
-            HttpContext.Connection.RemoteIpAddress?.ToString(),
-            Request.Headers.UserAgent.ToString(),
-            HttpContext.TraceIdentifier);
+
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
             throw new InvalidRefreshTokenException();
@@ -72,11 +60,7 @@ public sealed class RefreshController(
                 Path =
                     _options.RefreshTokenPath
             });
-        logger.LogInformation(
-            "Successfully refreshed access token. IP: {IpAddress}, UserAgent: {UserAgent}, TraceId: {TraceId}",
-            HttpContext.Connection.RemoteIpAddress?.ToString(),
-            Request.Headers.UserAgent.ToString(),
-            HttpContext.TraceIdentifier);
+
         return Ok(new RefreshTokenResponse(
             AccessToken: result.AccessToken,
             ExpiresAt: result.ExpiresAt));

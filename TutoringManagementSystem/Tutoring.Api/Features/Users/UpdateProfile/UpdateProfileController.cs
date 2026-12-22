@@ -10,7 +10,7 @@ namespace Tutoring.Api.Features.Users.UpdateProfile;
 [Authorize]
 [Route("api/users/me/profile")]
 public sealed class UpdateProfileController(
-    ISender sender, ILogger<UpdateProfileController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPut]
@@ -23,17 +23,9 @@ public sealed class UpdateProfileController(
             IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
             UserAgent: Request.Headers.UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-        logger.LogInformation(
-            "Updating profile. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-            subject,
-            metadata);
-        
+
         if (!Guid.TryParse(subject, out var userAccountId))
         {
-            logger.LogWarning(
-                "Unauthorized profile update attempt. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-                subject,
-                metadata);
             return Unauthorized();
         }
 

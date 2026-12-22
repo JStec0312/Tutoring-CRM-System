@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.GetTutoringAgreementBalance;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/tutoring-agreements")]
 public sealed class GetTutoringAgreementBalanceController(
-    ISender sender,
-    ILogger<GetTutoringAgreementBalanceController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpGet("{tutoringAgreementId:guid}/balance")]
@@ -31,12 +30,6 @@ public sealed class GetTutoringAgreementBalanceController(
             IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
             UserAgent: Request.Headers.UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-
-        logger.LogInformation(
-            "Tutoring agreement balance requested. TutoringAgreementId: {TutoringAgreementId}, UserAccountId: {UserAccountId}, RequestMetadata: {RequestMetadata}",
-            tutoringAgreementId,
-            userAccountId,
-            metadata);
 
         var balance = await sender.Send(
             new GetTutoringAgreementBalanceQuery(

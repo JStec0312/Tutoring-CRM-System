@@ -7,8 +7,7 @@ namespace Tutoring.Api.Features.Auth.RequestPasswordReset;
 [ApiController]
 [Route("api/auth/password-reset/request")]
 public sealed class RequestPasswordResetController(
-    ISender sender,
-    ILogger<RequestPasswordResetController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPost]
@@ -24,17 +23,11 @@ public sealed class RequestPasswordResetController(
             TraceId:
                 HttpContext.TraceIdentifier);
 
-        logger.LogInformation(
-            "Password reset requested. Email: {Email}, RequestMetadata: {RequestMetadata}",
-            request.Email,
-            metadata);
-
         await sender.Send(
             new RequestPasswordResetCommand(
                 request.Email,
                 metadata),
             cancellationToken);
-
 
         return NoContent();
     }

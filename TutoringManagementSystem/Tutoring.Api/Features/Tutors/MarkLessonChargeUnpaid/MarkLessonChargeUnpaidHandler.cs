@@ -41,7 +41,7 @@ public sealed class MarkLessonChargeUnpaidHandler(TutoringDbContext db, ILogger<
             throw new LessonChargePaymentChangedException();
         }
 
-        logger.LogInformation("Lesson charge marked as unpaid. AccountId: {AccountId}, ChargeId: {ChargeId}, RequestMetadata: {RequestMetadata}",
-            request.AccountId.Value, request.ChargeId.Value, request.RequestMetadata);
+        logger.LogInformation("Lesson charge marked as unpaid. AccountId: {AccountId}, ChargeId: {ChargeId}, TraceId: {TraceId}",
+            request.AccountId.Value, request.ChargeId.Value, request.RequestMetadata.TraceId);
     }
 }

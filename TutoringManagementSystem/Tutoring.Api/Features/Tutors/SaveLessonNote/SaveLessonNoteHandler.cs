@@ -51,8 +51,8 @@ public sealed class SaveLessonNoteHandler(TutoringDbContext dbContext, ILogger<S
             await UpdateAsync(note, request, cancellationToken);
         }
 
-        logger.LogInformation("Saved note for lesson {LessonId} by tutor {TutorId}. RequestMetadata: {RequestMetadata}",
-            lessonId.Value, tutorId.Value, request.RequestMetadata);
+        logger.LogInformation("Saved note for lesson {LessonId} by tutor {TutorId}. TraceId: {TraceId}",
+            lessonId.Value, tutorId.Value, request.RequestMetadata.TraceId);
     }
 
     private async Task UpdateAsync(LessonNote note, SaveLessonNoteCommand request, CancellationToken cancellationToken)

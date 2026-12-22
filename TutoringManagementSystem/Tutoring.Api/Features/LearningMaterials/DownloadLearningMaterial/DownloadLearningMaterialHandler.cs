@@ -45,9 +45,8 @@ public sealed class DownloadLearningMaterialHandler(
             throw new MaterialDownloadFailedException(exception);
         }
 
-        logger.LogInformation(
-            "Opened learning material {MaterialId} for download by {UserAccountId} in agreement {TutoringAgreementId}. RequestMetadata: {RequestMetadata}",
-            materialId.Value, request.UserAccountId.Value, material.TutoringAgreementId.Value, request.RequestMetadata);
+        logger.LogInformation("Opened learning material {MaterialId} for download by {UserAccountId} in agreement {TutoringAgreementId}. TraceId: {TraceId}",
+            materialId.Value, request.UserAccountId.Value, material.TutoringAgreementId.Value, request.RequestMetadata.TraceId);
 
         return new DownloadLearningMaterialResponse(content, material.File.ContentType, material.File.FileName);
     }

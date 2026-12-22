@@ -40,12 +40,11 @@ public sealed class JoinLessonWhiteboardHandler(
             LessonWhiteboardHub.GroupName(request.LessonId),
             cancellationToken);
 
-        logger.LogInformation(
-            "Joined lesson whiteboard. LessonId: {LessonId}, AccountId: {AccountId}, ConnectionId: {ConnectionId}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Joined lesson whiteboard. LessonId: {LessonId}, AccountId: {AccountId}, ConnectionId: {ConnectionId}, TraceId: {TraceId}",
             request.LessonId,
             request.AccountId.Value,
             request.ConnectionId,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return new JoinLessonWhiteboardResponse(
             request.LessonId,

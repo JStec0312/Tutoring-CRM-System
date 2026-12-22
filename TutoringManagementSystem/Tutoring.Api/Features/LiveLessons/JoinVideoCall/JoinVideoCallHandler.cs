@@ -38,24 +38,12 @@ public sealed class JoinVideoCallHandler(
 
         if (lesson is null)
         {
-            logger.LogWarning(
-                "Lesson not found or inaccessible for video call. UserAccountId: {UserAccountId}, LessonId: {LessonId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.LessonId,
-                request.RequestMetadata);
-
             throw new LessonNotFoundForUserException(
                 request.LessonId);
         }
 
         if (lesson.Status != LessonStatus.InProgress)
         {
-            logger.LogWarning(
-                "Video call unavailable. LessonId: {LessonId}, Status: {Status}, RequestMetadata: {RequestMetadata}",
-                request.LessonId,
-                lesson.Status,
-                request.RequestMetadata);
-
             throw new LessonVideoCallUnavailableException();
         }
 
@@ -77,12 +65,11 @@ public sealed class JoinVideoCallHandler(
             roomName,
             expiresAtUtc);
 
-        logger.LogInformation(
-            "LiveKit access token issued. LessonId: {LessonId}, UserAccountId: {UserAccountId}, ExpiresAtUtc: {ExpiresAtUtc}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("LiveKit access token issued. LessonId: {LessonId}, UserAccountId: {UserAccountId}, ExpiresAtUtc: {ExpiresAtUtc}, TraceId: {TraceId}",
             request.LessonId,
             request.UserAccountId.Value,
             expiresAtUtc,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return new JoinVideoCallResponse(
             options.PublicUrl,

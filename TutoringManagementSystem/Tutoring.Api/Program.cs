@@ -51,7 +51,7 @@ if (isLocal)
         options.AddPolicy(expoDevelopmentCors, policy =>
             policy.WithOrigins("http://localhost:8081", "http://127.0.0.1:8081")
                 .WithMethods("GET", "POST", "PUT", "DELETE")
-                .WithHeaders("Authorization", "Content-Type", 
+                .WithHeaders("Authorization", "Content-Type",
                 "X-Requested-With", "X-SignalR-User-Agent")
                 .WithExposedHeaders("Content-Disposition")
                 .AllowCredentials()));
@@ -67,7 +67,6 @@ if (!builder.Environment.IsEnvironment("IntegrationTests"))
 }
 
 builder.Services.AddAuthenticationServices(builder.Configuration);
-
 
 builder.Services.AddMediatR(config =>
     config.RegisterServicesFromAssembly(typeof(Program).Assembly));
@@ -85,8 +84,15 @@ if (metricsEnabled)
     });
 }
 
-
 var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    using (Serilog.Context.LogContext.PushProperty("TraceId", context.TraceIdentifier))
+    {
+        await next(context);
+    }
+});
 
 app.UseRouting();
 if (metricsEnabled)

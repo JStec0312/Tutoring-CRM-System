@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Calendar.GetCalendarLessons;
 [Authorize(Roles = nameof(UserRole.Tutor) + "," + nameof(UserRole.Student))]
 [Route("api/calendar")]
 public sealed class GetCalendarLessonsController(
-    ISender sender,
-    ILogger<GetCalendarLessonsController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpGet]
@@ -29,29 +28,11 @@ public sealed class GetCalendarLessonsController(
 
         if (!Guid.TryParse(subject, out var userAccountId))
         {
-            logger.LogWarning(
-                "Calendar lessons request rejected because authenticated user id is invalid. RequestMetadata: {RequestMetadata}",
-                metadata);
-
             return Unauthorized();
         }
 
-        logger.LogInformation(
-            "Calendar lessons requested. UserAccountId: {UserAccountId}, From: {From}, To: {To}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            request.From,
-            request.To,
-            metadata);
-
         if (request.From >= request.To)
         {
-            logger.LogWarning(
-                "Calendar lessons request rejected because date range is invalid. UserAccountId: {UserAccountId}, From: {From}, To: {To}, RequestMetadata: {RequestMetadata}",
-                userAccountId,
-                request.From,
-                request.To,
-                metadata);
-
             return BadRequest();
         }
 
@@ -68,14 +49,6 @@ public sealed class GetCalendarLessonsController(
                 request.AwaitingOutcome,
                 request.AgreementId),
             cancellationToken);
-
-        logger.LogInformation(
-            "Calendar lessons request completed. UserAccountId: {UserAccountId}, FromUtc: {FromUtc}, ToUtc: {ToUtc}, LessonsCount: {LessonsCount}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            request.From.ToUniversalTime(),
-            request.To.ToUniversalTime(),
-            lessons.Count,
-            metadata);
 
         return Ok(lessons);
     }

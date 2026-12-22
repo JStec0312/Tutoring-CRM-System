@@ -28,7 +28,6 @@ public sealed class LoginHandler(
 
         if (userAccount is null)
         {
-            logger.LogWarning("Login failed for email: {Email} - user not found", email);
             throw new InvalidCredentialsException();
         }
 
@@ -45,16 +44,16 @@ public sealed class LoginHandler(
 
         if (!passwordIsValid)
         {
-            logger.LogWarning("Login failed for email: {Email} - invalid password", email);
             throw new InvalidCredentialsException();
         }
         if(!userAccount.IsActive)
         {
-            logger.LogWarning("Login failed for email: {Email} - account is disabled", email);
             throw new InactiveAccountException();
         }
         var session = sessionIssuer.Issue(userAccount, request.Metadata);
         await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Login succeeded. UserId: {UserId}, TraceId: {TraceId}",
+            userAccount.Id.Value, request.Metadata.TraceId);
         return session;
     }
 }

@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.InviteStudent;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/me/student-invitations")]
 public sealed class InviteStudentController(
-    ISender sender,
-    ILogger<InviteStudentController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPost]
@@ -26,20 +25,8 @@ public sealed class InviteStudentController(
             UserAgent: Request.Headers.UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
 
-        logger.LogInformation(
-            "Student invitation requested. UserId: {UserId}, Recipient: {Recipient}, RequestMetadata: {RequestMetadata}",
-            subject,
-            request.Email,
-            metadata);
-
         if (!Guid.TryParse(subject, out var userAccountId))
         {
-            logger.LogWarning(
-                "Unauthorized student invitation attempt. UserId: {UserId}, Recipient: {Recipient}, RequestMetadata: {RequestMetadata}",
-                subject,
-                request.Email,
-                metadata);
-
             return Unauthorized();
         }
 

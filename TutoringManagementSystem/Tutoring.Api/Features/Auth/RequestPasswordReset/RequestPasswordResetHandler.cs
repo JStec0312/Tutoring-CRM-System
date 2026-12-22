@@ -30,19 +30,17 @@ public sealed class RequestPasswordResetHandler(
 
         if (userAccount is null)
         {
-            logger.LogInformation(
-                "Password reset requested for unknown email. RequestMetadata: {RequestMetadata}",
-                request.Metadata);
+            logger.LogInformation("Password reset requested for unknown email. TraceId: {TraceId}",
+                request.Metadata.TraceId);
 
             return;
         }
 
         if (!userAccount.IsActive)
         {
-            logger.LogInformation(
-                "Password reset ignored for inactive account. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
+            logger.LogInformation("Password reset ignored for inactive account. UserId: {UserId}, TraceId: {TraceId}",
                 userAccount.Id.Value,
-                request.Metadata);
+                request.Metadata.TraceId);
 
             return;
         }
@@ -96,9 +94,8 @@ public sealed class RequestPasswordResetHandler(
         await dbContext.SaveChangesAsync(
             cancellationToken);
 
-        logger.LogInformation(
-            "Password reset event created. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Password reset event created. UserId: {UserId}, TraceId: {TraceId}",
             userAccount.Id.Value,
-            request.Metadata);
+            request.Metadata.TraceId);
     }
 }

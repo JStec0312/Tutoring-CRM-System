@@ -18,9 +18,7 @@ public sealed class SignOutHandler(
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
         {
-            logger.LogInformation(
-                "Sign out request completed without a refresh token. IP: {IpAddress}, TraceId: {TraceId}",
-                request.Metadata.IpAddress,
+            logger.LogInformation("Sign out request completed without a refresh token. TraceId: {TraceId}",
                 request.Metadata.TraceId);
             return;
         }
@@ -32,9 +30,7 @@ public sealed class SignOutHandler(
 
         if (storedRefreshToken is null || storedRefreshToken.IsRevoked)
         {
-            logger.LogInformation(
-                "Sign out request completed. IP: {IpAddress}, TraceId: {TraceId}",
-                request.Metadata.IpAddress,
+            logger.LogInformation("Sign out request completed. TraceId: {TraceId}",
                 request.Metadata.TraceId);
             return;
         }
@@ -44,10 +40,8 @@ public sealed class SignOutHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "User signed out. UserId: {UserId}, IP: {IpAddress}, TraceId: {TraceId}",
+        logger.LogInformation("User signed out. UserId: {UserId}, TraceId: {TraceId}",
             storedRefreshToken.UserAccountId.Value,
-            request.Metadata.IpAddress,
             request.Metadata.TraceId);
     }
 }

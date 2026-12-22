@@ -13,7 +13,7 @@ namespace Tutoring.Api.Features.Auth.SignOutAll;
 [Route("api/auth/sign-out-all")]
 public sealed class SignOutAllController(
     ISender sender
-    , ILogger<SignOutAllController> logger,
+    ,
     IOptions<RefreshTokenOptions> refreshTokenOptions
     ) : ControllerBase
 {
@@ -22,12 +22,11 @@ public sealed class SignOutAllController(
         CancellationToken cancellationToken)
     {
         var subject = User.FindFirst("sub")?.Value;
-        
+
         if (!Guid.TryParse(subject, out var userAccountId))
         {
             return Unauthorized();
         }
-        logger.LogInformation("Signing out all sessions for user {UserAccountId}", userAccountId);
 
         var metadata = new RequestMetadata(
             IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
@@ -49,7 +48,7 @@ public sealed class SignOutAllController(
                 SameSite = ParseSameSite(refreshTokenOptions.Value.SameSiteRefreshTokenCookie),
                 Path = refreshTokenOptions.Value.RefreshTokenPath
             });
-        logger.LogInformation("Deleted refresh token cookie for user {UserAccountId}", userAccountId);
+
         return NoContent();
     }
 

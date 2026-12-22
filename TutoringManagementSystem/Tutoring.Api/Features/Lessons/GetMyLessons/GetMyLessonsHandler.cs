@@ -78,8 +78,8 @@ public sealed class GetMyLessonsHandler(TutoringDbContext db, TimeProvider clock
         {
             Charges = charges.Where(charge => charge.LessonId == item.LessonId).ToArray()
         }).ToArray();
-        logger.LogInformation("Lesson page read. AccountId: {AccountId}, TutorOnly: {TutorOnly}, Page: {Page}, View: {View}, Count: {Count}, RequestMetadata: {RequestMetadata}",
-            request.AccountId.Value, request.TutorOnly, page, request.View, result.Length, request.RequestMetadata);
+        logger.LogDebug("Lesson page read. AccountId: {AccountId}, TutorOnly: {TutorOnly}, Page: {Page}, View: {View}, Count: {Count}, TraceId: {TraceId}",
+            request.AccountId.Value, request.TutorOnly, page, request.View, result.Length, request.RequestMetadata.TraceId);
         return new LessonPageResponse(result, page, request.PageSize, total);
     }
 }

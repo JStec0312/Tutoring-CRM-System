@@ -22,11 +22,9 @@ public sealed class SignOutAllHandler(
 
         if (activeRefreshTokens.Count == 0)
         {
-            logger.LogInformation(
-                "User signed out from all sessions. UserId: {UserId}, RevokedSessions: {RevokedSessions}, IP: {IpAddress}, TraceId: {TraceId}",
+            logger.LogInformation("User signed out from all sessions. UserId: {UserId}, RevokedSessions: {RevokedSessions}, TraceId: {TraceId}",
                 request.UserAccountId.Value,
                 0,
-                request.Metadata.IpAddress,
                 request.Metadata.TraceId);
             return;
         }
@@ -40,11 +38,9 @@ public sealed class SignOutAllHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "User signed out from all sessions. UserId: {UserId}, RevokedSessions: {RevokedSessions}, IP: {IpAddress}, TraceId: {TraceId}",
+        logger.LogInformation("User signed out from all sessions. UserId: {UserId}, RevokedSessions: {RevokedSessions}, TraceId: {TraceId}",
             request.UserAccountId.Value,
             activeRefreshTokens.Count,
-            request.Metadata.IpAddress,
             request.Metadata.TraceId);
     }
 }

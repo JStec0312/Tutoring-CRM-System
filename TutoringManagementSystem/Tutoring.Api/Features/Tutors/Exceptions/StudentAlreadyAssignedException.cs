@@ -8,7 +8,7 @@ public sealed class StudentAlreadyAssignedException
     public StudentAlreadyAssignedException(string email)
         : base(
             "Students.AlreadyAssigned",
-            $"Student {email} is already assigned to this tutor.")
+            "The student is already assigned to this tutor.")
     {
     }
 }

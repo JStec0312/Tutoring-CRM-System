@@ -29,9 +29,8 @@ public sealed class GetStudentStatisticsHandler(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new TutorNotFoundException(request.UserAccountId.Value);
 
-        logger.LogInformation(
-            "Retrieving student statistics. TutorId: {TutorId}, StudentId: {StudentId}, From: {From}, To: {To}, RequestMetadata: {RequestMetadata}",
-            tutorId.Value, request.StudentId.Value, request.From, request.To, request.RequestMetadata);
+        logger.LogDebug("Retrieving student statistics. TutorId: {TutorId}, StudentId: {StudentId}, From: {From}, To: {To}, TraceId: {TraceId}",
+            tutorId.Value, request.StudentId.Value, request.From, request.To, request.RequestMetadata.TraceId);
 
         var agreements = dbContext.TutoringAgreements.AsNoTracking()
             .ForTutor(tutorId)

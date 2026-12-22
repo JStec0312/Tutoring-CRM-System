@@ -45,6 +45,10 @@ public sealed class IntegrationTestFixture : IAsyncLifetime
         _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.Replace(ServiceDescriptor.Singleton(timeProvider))));
 
+    public WebApplicationFactory<Program> WithLogSink(Serilog.Core.ILogEventSink sink) =>
+        _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddSingleton(sink)));
+
     public async Task InitializeAsync()
     {
         //  sql server container start

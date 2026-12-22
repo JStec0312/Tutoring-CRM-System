@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.GetStudentLessonHistory;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/students")]
 public sealed class GetStudentLessonHistoryController(
-    ISender sender,
-    ILogger<GetStudentLessonHistoryController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpGet("{studentId:guid}/lessons/history")]
@@ -31,12 +30,6 @@ public sealed class GetStudentLessonHistoryController(
         {
             return Unauthorized();
         }
-
-        logger.LogInformation(
-            "Student lesson history requested. StudentId: {StudentId}, UserAccountId: {UserAccountId}, RequestMetadata: {RequestMetadata}",
-            studentId,
-            userAccountId,
-            metadata);
 
         var lessons = await sender.Send(
             new GetStudentLessonHistoryQuery(

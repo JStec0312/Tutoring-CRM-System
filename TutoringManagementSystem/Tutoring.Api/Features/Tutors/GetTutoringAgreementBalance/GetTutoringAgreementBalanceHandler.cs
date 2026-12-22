@@ -30,12 +30,6 @@ public sealed class GetTutoringAgreementBalanceHandler(
 
         if (!agreementExists)
         {
-            logger.LogWarning(
-                "Tutoring agreement balance requested for missing or unowned agreement. TutoringAgreementId: {TutoringAgreementId}, UserAccountId: {UserAccountId}, RequestMetadata: {RequestMetadata}",
-                request.TutoringAgreementId,
-                request.UserAccountId.Value,
-                request.RequestMetadata);
-
             throw new GetTutoringAgreementBalanceNotFoundException(
                 request.TutoringAgreementId);
         }
@@ -69,13 +63,9 @@ public sealed class GetTutoringAgreementBalanceHandler(
 
         var response = totals ?? new GetTutoringAgreementBalanceResponse(0m, 0m, 0m);
 
-        logger.LogInformation(
-            "Tutoring agreement balance retrieved. TutoringAgreementId: {TutoringAgreementId}, TotalCharged: {TotalCharged}, TotalPaid: {TotalPaid}, Balance: {Balance}, RequestMetadata: {RequestMetadata}",
+        logger.LogDebug("Tutoring agreement balance retrieved. TutoringAgreementId: {TutoringAgreementId}, TraceId: {TraceId}",
             request.TutoringAgreementId,
-            response.TotalCharged,
-            response.TotalPaid,
-            response.Balance,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return response;
     }

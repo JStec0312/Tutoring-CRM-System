@@ -38,28 +38,11 @@ public sealed class RegisterTutorHandler(
 
         if (userNameAlreadyExists)
         {
-            logger.LogWarning(
-                "Registration failed. Email: {Email}, UserName: {UserName}, IP: {IpAddress}, UserAgent: {UserAgent}, Reason: {Reason}, TraceId: {TraceId}",
-                request.Email,
-                request.UserName,
-                request.Metadata.IpAddress,
-                request.Metadata.UserAgent,
-                "UsernameAlreadyTaken",
-                request.Metadata.TraceId);
-
             throw new UsernameAlreadyTakenException(request.UserName);
         }
 
         if (emailAlreadyExists)
         {
-            logger.LogWarning(
-                "Registration failed. Email: {Email}, IP: {IpAddress}, UserAgent: {UserAgent}, Reason: {Reason}, TraceId: {TraceId}",
-                request.Email,
-                request.Metadata.IpAddress,
-                request.Metadata.UserAgent,
-                "EmailAlreadyTaken",
-                request.Metadata.TraceId);
-
             throw new EmailAlreadyTakenException(request.Email);
         }
 
@@ -112,10 +95,8 @@ public sealed class RegisterTutorHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Registration succeeded. UserId: {UserId}, IP: {IpAddress}, TraceId: {TraceId}",
+        logger.LogInformation("Registration succeeded. UserId: {UserId}, TraceId: {TraceId}",
             userAccount.Id.Value,
-            request.Metadata.IpAddress,
             request.Metadata.TraceId);
 
         return new RegisterTutorResponse(

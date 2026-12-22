@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.AddStudentManually;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/me/students")]
 public sealed class AddStudentManuallyController(
-    ISender sender,
-    ILogger<AddStudentManuallyController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPost]
@@ -25,12 +24,6 @@ public sealed class AddStudentManuallyController(
             IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
             UserAgent: Request.Headers.UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-
-        logger.LogInformation(
-            "Manual student creation requested. UserId: {UserId}, DisplayName: {DisplayName}, RequestMetadata: {RequestMetadata}",
-            subject,
-            request.DisplayName,
-            metadata);
 
         if (!Guid.TryParse(subject, out var userAccountId))
         {

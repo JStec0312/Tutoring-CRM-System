@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.UpdateTutoringAgreementHourlyRate;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/tutoring-agreements")]
 public sealed class UpdateTutoringAgreementHourlyRateController(
-    ISender sender,
-    ILogger<UpdateTutoringAgreementHourlyRateController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPut("{tutoringAgreementId:guid}/hourly-rate")]
@@ -30,12 +29,6 @@ public sealed class UpdateTutoringAgreementHourlyRateController(
         {
             return Unauthorized();
         }
-
-        logger.LogInformation(
-            "Tutoring agreement hourly rate update requested. UserId: {UserId}, TutoringAgreementId: {TutoringAgreementId}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            tutoringAgreementId,
-            metadata);
 
         await sender.Send(
             new UpdateTutoringAgreementHourlyRateCommand(

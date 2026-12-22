@@ -27,22 +27,15 @@ public sealed class GetStudentLessonHistoryHandler(
 
         if (tutor is null)
         {
-            logger.LogWarning(
-                "Tutor not found while retrieving student lesson history. UserAccountId: {UserAccountId}, StudentId: {StudentId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.StudentId,
-                request.RequestMetadata);
-
             throw new TutorNotFoundException(request.UserAccountId.Value);
         }
 
         var studentId = new StudentId(request.StudentId);
 
-        logger.LogInformation(
-            "Retrieving lesson history. TutorId: {TutorId}, StudentId: {StudentId}, RequestMetadata: {RequestMetadata}",
+        logger.LogDebug("Retrieving lesson history. TutorId: {TutorId}, StudentId: {StudentId}, TraceId: {TraceId}",
             tutor.Id.Value,
             studentId.Value,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         var hasAgreement = await dbContext.TutoringAgreements
             .AsNoTracking()
@@ -54,12 +47,6 @@ public sealed class GetStudentLessonHistoryHandler(
 
         if (!hasAgreement)
         {
-            logger.LogWarning(
-                "Tutoring agreement not found while retrieving student lesson history. TutorId: {TutorId}, StudentId: {StudentId}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                studentId.Value,
-                request.RequestMetadata);
-
             throw new TutoringAgreementNotFoundException(
                 tutor.Id.Value,
                 studentId.Value);
@@ -88,12 +75,11 @@ public sealed class GetStudentLessonHistoryHandler(
                 lesson.Note != null ? lesson.Note.Topic : null))
             .ToListAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Student lesson history retrieved. TutorId: {TutorId}, StudentId: {StudentId}, LessonCount: {LessonCount}, RequestMetadata: {RequestMetadata}",
+        logger.LogDebug("Student lesson history retrieved. TutorId: {TutorId}, StudentId: {StudentId}, LessonCount: {LessonCount}, TraceId: {TraceId}",
             tutor.Id.Value,
             studentId.Value,
             lessons.Count,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return lessons;
     }

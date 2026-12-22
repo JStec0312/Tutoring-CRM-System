@@ -27,11 +27,6 @@ public sealed class AddStudentManuallyHandler(
 
         if (tutor is null)
         {
-            logger.LogWarning(
-                "Tutor not found while manually adding student. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.RequestMetadata);
-
             throw new TutorNotFoundException(
                 request.UserAccountId.Value);
         }
@@ -75,12 +70,11 @@ public sealed class AddStudentManuallyHandler(
         await dbContext.SaveChangesAsync(
             cancellationToken);
 
-        logger.LogInformation(
-            "Student manually added. StudentId: {StudentId}, AgreementId: {AgreementId}, TutorId: {TutorId}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Student manually added. StudentId: {StudentId}, AgreementId: {AgreementId}, TutorId: {TutorId}, TraceId: {TraceId}",
             student.Id.Value,
             agreement.Id.Value,
             tutor.Id.Value,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return new AddStudentManuallyResponse(
             student.Id.Value,

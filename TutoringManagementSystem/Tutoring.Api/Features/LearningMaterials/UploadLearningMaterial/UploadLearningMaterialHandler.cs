@@ -49,16 +49,15 @@ public sealed class UploadLearningMaterialHandler(
             try { await storage.DeleteAsync(key, CancellationToken.None); }
             catch (Exception cleanupError)
             {
-                logger.LogError(cleanupError, "Failed to clean up upload {StorageKey}. RequestMetadata: {RequestMetadata}",
-                    key, request.RequestMetadata);
+                logger.LogError("Failed to clean up upload {StorageKey}. TraceId: {TraceId}, ExceptionType: {ExceptionType}",
+                    key, request.RequestMetadata.TraceId, cleanupError.GetType().Name);
             }
             if (exception is OperationCanceledException)
                 throw;
             throw new MaterialUploadFailedException(exception);
         }
-        logger.LogInformation(
-            "Learning material {MaterialId} uploaded by {UserAccountId} to agreement {TutoringAgreementId}, lesson {LessonId}. RequestMetadata: {RequestMetadata}",
-            material.Id.Value, request.UserAccountId.Value, agreementId.Value, lessonId?.Value, request.RequestMetadata);
+        logger.LogInformation("Learning material {MaterialId} uploaded by {UserAccountId} to agreement {TutoringAgreementId}, lesson {LessonId}. TraceId: {TraceId}",
+            material.Id.Value, request.UserAccountId.Value, agreementId.Value, lessonId?.Value, request.RequestMetadata.TraceId);
         return new UploadLearningMaterialResponse(material.Id.Value, agreementId.Value, lessonId?.Value,
             request.UserAccountId.Value, material.Title, file.FileName, file.ContentType, file.SizeBytes,
             material.Status.ToString(), material.CreatedAtUtc);

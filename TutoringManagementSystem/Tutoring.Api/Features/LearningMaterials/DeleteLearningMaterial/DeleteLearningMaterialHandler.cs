@@ -49,8 +49,7 @@ public sealed class DeleteLearningMaterialHandler(
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Learning material {MaterialId} marked for deletion by {UserAccountId}. RequestMetadata: {RequestMetadata}",
-            materialId.Value, request.UserAccountId.Value, request.RequestMetadata);
+        logger.LogInformation("Learning material {MaterialId} marked for deletion by {UserAccountId}. TraceId: {TraceId}",
+            materialId.Value, request.UserAccountId.Value, request.RequestMetadata.TraceId);
     }
 }

@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.SetLessonStatus;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/me/lessons")]
 public sealed class SetLessonStatusController(
-    ISender sender,
-    ILogger<SetLessonStatusController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPut("{lessonId:guid}/status")]
@@ -31,13 +30,6 @@ public sealed class SetLessonStatusController(
         {
             return Unauthorized();
         }
-
-        logger.LogInformation(
-            "Lesson status change requested. UserId: {UserId}, LessonId: {LessonId}, Status: {Status}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            lessonId,
-            request.Status,
-            metadata);
 
         await sender.Send(
             new SetLessonStatusCommand(

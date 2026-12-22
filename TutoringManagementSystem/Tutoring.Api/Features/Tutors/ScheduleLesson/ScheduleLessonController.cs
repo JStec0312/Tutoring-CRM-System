@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.ScheduleLesson;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/me/lessons")]
 public sealed class ScheduleLessonController(
-    ISender sender,
-    ILogger<ScheduleLessonController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPost]
@@ -29,14 +28,6 @@ public sealed class ScheduleLessonController(
         {
             return Unauthorized();
         }
-
-        logger.LogInformation(
-            "Lesson scheduling requested. UserId: {UserId}, TutoringAgreementId: {TutoringAgreementId}, StartsAt: {StartsAt}, DurationMinutes: {DurationMinutes}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            request.TutoringAgreementId,
-            request.StartsAt,
-            request.DurationMinutes,
-            metadata);
 
         var result = await sender.Send(
             new ScheduleLessonCommand(

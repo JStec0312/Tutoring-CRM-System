@@ -25,11 +25,6 @@ public sealed class RefreshTokenHandler(
         );
         if (storedRefreshToken is null)
         {
-            logger.LogWarning(
-                "Refresh token rejected. UserId: {UserId}, FamilyId: {FamilyId}, IP: {IpAddress}",
-                "Unknown",
-                "Unknown",
-                request.Metadata.IpAddress);
             throw new InvalidRefreshTokenException();
         }
 
@@ -37,11 +32,6 @@ public sealed class RefreshTokenHandler(
 
         if (storedRefreshToken.IsRevoked || storedRefreshToken.IsExpired(now))
         {
-            logger.LogWarning(
-                "Refresh token rejected. UserId: {UserId}, FamilyId: {FamilyId}, IP: {IpAddress}",
-                storedRefreshToken.UserAccountId.Value,
-                storedRefreshToken.FamilyId,
-                request.Metadata.IpAddress);
             // revoke old refresh token (hacker might be trying to reuse it)
             var familyTokens = await dbContext.RefreshTokens
             .Where(rt =>
@@ -58,7 +48,6 @@ public sealed class RefreshTokenHandler(
         throw new InvalidRefreshTokenException();
         }
 
-
         var userAccount = await dbContext.UserAccounts
             .Include(user => user.RoleAssignments)
             .AsNoTracking()
@@ -70,11 +59,6 @@ public sealed class RefreshTokenHandler(
         if (userAccount is null ||
             userAccount.Status != AccountStatus.Active)
         {
-            logger.LogWarning(
-                "Refresh token rejected. UserId: {UserId}, FamilyId: {FamilyId}, IP: {IpAddress}",
-                storedRefreshToken.UserAccountId.Value,
-                storedRefreshToken.FamilyId,
-                request.Metadata.IpAddress);
             throw new InvalidRefreshTokenException();
         }
 
@@ -88,15 +72,13 @@ public sealed class RefreshTokenHandler(
             request.Metadata.UserAgent);
 
         // revoke old refresh token
-        
+
         storedRefreshToken.Revoke(now, generatedRefreshToken.Token.Id);
         dbContext.RefreshTokens.Add(generatedRefreshToken.Token);
         await dbContext.SaveChangesAsync(cancellationToken);
-        logger.LogInformation(
-            "Refresh token accepted. UserId: {UserId}, FamilyId: {FamilyId}, IP: {IpAddress}",
+        logger.LogInformation("Refresh token accepted. UserId: {UserId}, TraceId: {TraceId}",
             storedRefreshToken.UserAccountId.Value,
-            storedRefreshToken.FamilyId,
-            request.Metadata.IpAddress);
+            request.Metadata.TraceId);
         return new RefreshTokenHandlerResult(
             accessToken.Value,
             accessToken.ExpiresAtUtc,

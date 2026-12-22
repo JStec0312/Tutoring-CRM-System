@@ -7,7 +7,6 @@ using Tutoring.Api.Features.Auth.Exceptions;
 
 namespace Tutoring.Api.Features.Auth.ConfirmEmail;
 
-
 public sealed class ConfirmEmailHandler(
     TutoringDbContext dbContext,
     TimeProvider timeProvider,
@@ -17,12 +16,7 @@ public sealed class ConfirmEmailHandler(
     public async Task Handle(
         ConfirmEmailCommand request,
         CancellationToken cancellationToken)
-    {   
-        logger.LogInformation("Handling email confirmation for token: {Token} from IP: {IpAddress} with User-Agent: {UserAgent} and TraceId: {TraceId}",
-            request.Token,
-            request.requestMetadata.IpAddress,
-            request.requestMetadata.UserAgent,
-            request.requestMetadata.TraceId);
+    {
         var tokenHash = Convert.ToHexString(
             SHA256.HashData(
                 Encoding.UTF8.GetBytes(request.Token)));
@@ -35,11 +29,6 @@ public sealed class ConfirmEmailHandler(
 
         if (verificationToken is null)
         {
-            logger.LogWarning("Invalid email verification token for token: {Token} from IP: {IpAddress} with User-Agent: {UserAgent} and TraceId: {TraceId}",
-                request.Token,
-                request.requestMetadata.IpAddress,
-                request.requestMetadata.UserAgent,
-                request.requestMetadata.TraceId);
             throw new InvalidEmailVerificationTokenException();
         }
 
@@ -48,11 +37,6 @@ public sealed class ConfirmEmailHandler(
         if (verificationToken.IsUsed ||
             verificationToken.ExpiresAtUtc <= now)
         {
-            logger.LogWarning("Invalid email verification token for token: {Token} from IP: {IpAddress} with User-Agent: {UserAgent} and TraceId: {TraceId}",
-                request.Token,
-                request.requestMetadata.IpAddress,
-                request.requestMetadata.UserAgent,
-                request.requestMetadata.TraceId);
             throw new InvalidEmailVerificationTokenException();
         }
 
@@ -67,5 +51,8 @@ public sealed class ConfirmEmailHandler(
 
         await dbContext.SaveChangesAsync(
             cancellationToken);
+
+        logger.LogInformation("Email confirmed. UserId: {UserId}, TraceId: {TraceId}",
+            user.Id.Value, request.requestMetadata.TraceId);
     }
 }

@@ -7,8 +7,8 @@ public class UsernameAlreadyTakenException : ConflictException
     public UsernameAlreadyTakenException(string username)
         : base(
             "Username.AlreadyTaken",
-            $"The username '{username}' is already taken.")
+            "The username is already taken.")
     {
     }
-    
+
 }

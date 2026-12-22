@@ -12,8 +12,7 @@ namespace Tutoring.Api.Features.LiveLessons.JoinVideoCall;
             nameof(UserRole.Student))]
 [Route("api/lessons")]
 public sealed class JoinVideoCallController(
-    ISender sender,
-    ILogger<JoinVideoCallController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPost("{lessonId:guid}/video-call/join")]
@@ -35,12 +34,6 @@ public sealed class JoinVideoCallController(
             UserAgent: Request.Headers
                 .UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-
-        logger.LogInformation(
-            "Video call join requested. UserAccountId: {UserAccountId}, LessonId: {LessonId}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            request.LessonId,
-            metadata);
 
         var response = await sender.Send(
             new JoinVideoCallCommand(

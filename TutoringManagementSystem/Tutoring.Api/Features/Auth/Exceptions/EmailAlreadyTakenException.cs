@@ -7,8 +7,8 @@ public class EmailAlreadyTakenException : ConflictException
     public EmailAlreadyTakenException(string email)
         : base(
             "Email.AlreadyTaken",
-            $"The email '{email}' is already taken.")
+            "The email is already taken.")
     {
     }
-    
+
 }

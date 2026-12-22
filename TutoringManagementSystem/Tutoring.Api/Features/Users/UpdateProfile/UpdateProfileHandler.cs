@@ -24,11 +24,6 @@ public sealed class UpdateProfileHandler(
 
         if (userAccount is null)
         {
-            logger.LogWarning(
-                "User account not found. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.RequestMetadata);
-
             throw new UserAccountNotFoundException(
                 request.UserAccountId.Value);
         }
@@ -46,11 +41,6 @@ public sealed class UpdateProfileHandler(
 
             if (userNameAlreadyExists)
             {
-                logger.LogWarning(
-                    "Username already taken. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
-                    request.UserAccountId.Value,
-                    request.RequestMetadata);
-
                 throw new UsernameAlreadyTakenException(
                     request.UserName);
             }
@@ -64,9 +54,8 @@ public sealed class UpdateProfileHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Profile updated. UserId: {UserId}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Profile updated. UserId: {UserId}, TraceId: {TraceId}",
             request.UserAccountId.Value,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
     }
 }

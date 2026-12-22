@@ -80,14 +80,12 @@ public sealed class SaveLessonWhiteboardHandler(
             }
             catch (Exception exception)
             {
-                logger.LogWarning(exception,
-                    "Could not broadcast whiteboard update. LessonId: {LessonId}, Version: {Version}",
-                    request.LessonId, whiteboard.Version);
+                logger.LogWarning("Could not broadcast whiteboard update. LessonId: {LessonId}, Version: {Version}, ExceptionType: {ExceptionType}",
+                    request.LessonId, whiteboard.Version, exception.GetType().Name);
             }
 
-            logger.LogInformation(
-                "Lesson whiteboard saved. LessonId: {LessonId}, AccountId: {AccountId}, Version: {Version}, RequestMetadata: {RequestMetadata}",
-                request.LessonId, request.AccountId.Value, whiteboard.Version, request.RequestMetadata);
+            logger.LogInformation("Lesson whiteboard saved. LessonId: {LessonId}, AccountId: {AccountId}, Version: {Version}, TraceId: {TraceId}",
+                request.LessonId, request.AccountId.Value, whiteboard.Version, request.RequestMetadata.TraceId);
 
             return new SaveLessonWhiteboardResponse(request.LessonId, whiteboard.Version, whiteboard.UpdatedAtUtc);
         }

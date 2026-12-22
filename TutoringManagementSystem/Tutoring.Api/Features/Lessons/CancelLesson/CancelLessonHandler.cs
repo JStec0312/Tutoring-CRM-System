@@ -31,12 +31,6 @@ public sealed class CancelLessonHandler(
 
         if (lesson is null)
         {
-            logger.LogWarning(
-                "Lesson not found or not accessible while cancelling. UserId: {UserId}, LessonId: {LessonId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.LessonId,
-                request.RequestMetadata);
-
             throw new LessonNotFoundForUserException(
                 request.LessonId);
         }
@@ -93,12 +87,11 @@ public sealed class CancelLessonHandler(
         await dbContext.SaveChangesAsync(
             cancellationToken);
 
-        logger.LogInformation(
-            "Lesson cancelled. LessonId: {LessonId}, CancellationParty: {CancellationParty}, CancelledByUserId: {CancelledByUserId}, CancelledAtUtc: {CancelledAtUtc}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Lesson cancelled. LessonId: {LessonId}, CancellationParty: {CancellationParty}, CancelledByUserId: {CancelledByUserId}, CancelledAtUtc: {CancelledAtUtc}, TraceId: {TraceId}",
             lesson.Id.Value,
             cancellationParty,
             request.UserAccountId.Value,
             cancelledAtUtc,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
     }
 }

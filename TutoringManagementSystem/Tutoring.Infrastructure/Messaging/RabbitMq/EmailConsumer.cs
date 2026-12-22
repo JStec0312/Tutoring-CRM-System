@@ -59,8 +59,7 @@ public sealed class EmailConsumer(
                     payload: payload,
                     cancellationToken: stoppingToken);
 
-                logger.LogInformation(
-                    "Email event processed. EventType: {EventType}, MessageId: {MessageId}",
+                logger.LogInformation("Email event processed. EventType: {EventType}, MessageId: {MessageId}",
                     args.RoutingKey,
                     args.BasicProperties.MessageId);
 
@@ -71,11 +70,9 @@ public sealed class EmailConsumer(
             }
             catch (JsonException exception)
             {
-                logger.LogError(
-                    exception,
-                    "Invalid email event payload. EventType: {EventType}, MessageId: {MessageId}",
+                logger.LogError("Invalid email event payload. EventType: {EventType}, MessageId: {MessageId}, ExceptionType: {ExceptionType}",
                     args.RoutingKey,
-                    args.BasicProperties.MessageId);
+                    args.BasicProperties.MessageId, exception.GetType().Name);
 
                 await _channel.BasicNackAsync(
                     deliveryTag: args.DeliveryTag,
@@ -85,11 +82,9 @@ public sealed class EmailConsumer(
             }
             catch (Exception exception)
             {
-                logger.LogError(
-                    exception,
-                    "Failed to process email event. EventType: {EventType}, MessageId: {MessageId}",
+                logger.LogError("Failed to process email event. EventType: {EventType}, MessageId: {MessageId}, ExceptionType: {ExceptionType}",
                     args.RoutingKey,
-                    args.BasicProperties.MessageId);
+                    args.BasicProperties.MessageId, exception.GetType().Name);
 
                 await _channel.BasicNackAsync(
                     deliveryTag: args.DeliveryTag,

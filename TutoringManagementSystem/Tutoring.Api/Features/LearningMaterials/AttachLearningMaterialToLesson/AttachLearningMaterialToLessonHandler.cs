@@ -33,8 +33,7 @@ public sealed class AttachLearningMaterialToLessonHandler(
 
         material.AttachToLesson(lessonId);
         await dbContext.SaveChangesAsync(cancellationToken);
-        logger.LogInformation(
-            "Learning material {MaterialId} attached to lesson {LessonId} by {UserAccountId} in agreement {TutoringAgreementId}. RequestMetadata: {RequestMetadata}",
-            material.Id.Value, lessonId.Value, request.UserAccountId.Value, material.TutoringAgreementId.Value, request.RequestMetadata);
+        logger.LogInformation("Learning material {MaterialId} attached to lesson {LessonId} by {UserAccountId} in agreement {TutoringAgreementId}. TraceId: {TraceId}",
+            material.Id.Value, lessonId.Value, request.UserAccountId.Value, material.TutoringAgreementId.Value, request.RequestMetadata.TraceId);
     }
 }

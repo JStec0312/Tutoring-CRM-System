@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.MarkLessonChargePaid;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/me/lesson-charges")]
 public sealed class MarkLessonChargePaidController(
-    ISender sender,
-    ILogger<MarkLessonChargePaidController> logger) : ControllerBase
+    ISender sender) : ControllerBase
 {
     [HttpPost("{lessonChargeId:guid}/mark-paid")]
     public async Task<IActionResult> MarkPaid(
@@ -29,12 +28,6 @@ public sealed class MarkLessonChargePaidController(
             HttpContext.Connection.RemoteIpAddress?.ToString(),
             Request.Headers.UserAgent.ToString(),
             HttpContext.TraceIdentifier);
-
-        logger.LogInformation(
-            "Lesson charge payment requested. UserId: {UserId}, LessonChargeId: {LessonChargeId}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            lessonChargeId,
-            metadata);
 
         await sender.Send(
             new MarkLessonChargePaidCommand(

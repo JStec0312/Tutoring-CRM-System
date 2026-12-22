@@ -71,11 +71,10 @@ public sealed class GetOverdueTutoringAgreementsHandler(
             .OrderByDescending(item => item.OutstandingAmount)
             .ToArray();
 
-        logger.LogInformation(
-            "Overdue tutoring agreements retrieved. UserAccountId: {UserAccountId}, AgreementCount: {AgreementCount}, RequestMetadata: {RequestMetadata}",
+        logger.LogDebug("Overdue tutoring agreements retrieved. UserAccountId: {UserAccountId}, AgreementCount: {AgreementCount}, TraceId: {TraceId}",
             request.UserAccountId.Value,
             agreements.Length,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
 
         return agreements;
     }

@@ -40,12 +40,6 @@ public sealed class SetLessonStatusHandler(
                 cancellationToken);
         if (lesson is null)
         {
-            logger.LogWarning(
-                "Lesson not found or not owned by tutor while setting lesson status. TutorId: {TutorId}, LessonId: {LessonId}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                request.LessonId,
-                request.RequestMetadata);
-
             throw new LessonNotFoundException(
                 tutor.Id.Value,
                 request.LessonId);
@@ -105,11 +99,10 @@ public sealed class SetLessonStatusHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Lesson finalized. LessonId: {LessonId}, TutorId: {TutorId}, Status: {Status}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Lesson finalized. LessonId: {LessonId}, TutorId: {TutorId}, Status: {Status}, TraceId: {TraceId}",
             lesson.Id.Value,
             tutor.Id.Value,
             lesson.Status,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
     }
 }

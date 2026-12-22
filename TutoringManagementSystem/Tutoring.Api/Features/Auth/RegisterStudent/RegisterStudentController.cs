@@ -12,19 +12,13 @@ public sealed class RegisterStudentController(
     [HttpPost]
     public async Task<ActionResult<RegisterStudentResponse>> Register(
         [FromBody] RegisterStudentRequest request,
-        CancellationToken cancellationToken,
-        ILogger<RegisterStudentController> logger)
+        CancellationToken cancellationToken)
     {
-
         var metadata = new RequestMetadata(
             IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
             UserAgent: Request.Headers.UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-        logger.LogInformation("Registering new student with email: {Email}, IP: {IpAddress}, UserAgent: {UserAgent}, TraceId: {TraceId}",
-            request.Email,
-            metadata.IpAddress,
-            metadata.UserAgent,
-            metadata.TraceId);
+
         var command = new RegisterStudentCommand(
             Email: request.Email,
             Password: request.Password,
@@ -35,11 +29,7 @@ public sealed class RegisterStudentController(
         var response = await sender.Send(
             command,
             cancellationToken);
-        logger.LogInformation("Successfully registered new student with email: {Email}, UserId: {UserId}, IP: {IpAddress}, TraceId: {TraceId}",
-            request.Email,
-            response.UserId,
-            HttpContext.Connection.RemoteIpAddress?.ToString(),
-            HttpContext.TraceIdentifier);
+
         return Created(
             $"/api/users/{response.UserId}",
             response);

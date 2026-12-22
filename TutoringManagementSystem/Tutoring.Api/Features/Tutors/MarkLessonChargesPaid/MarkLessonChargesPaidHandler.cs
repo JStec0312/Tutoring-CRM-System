@@ -45,12 +45,6 @@ public sealed class MarkLessonChargesPaidHandler(
 
         if (selectedCharges.Length != chargeIds.Length)
         {
-            logger.LogWarning(
-                "One or more lesson charges were not found or are not owned by tutor. TutorId: {TutorId}, ChargeCount: {ChargeCount}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                chargeIds.Length,
-                request.RequestMetadata);
-
             throw new LessonChargeNotFoundException(
                 tutor.Id.Value,
                 request.LessonChargeIds.First());
@@ -58,13 +52,6 @@ public sealed class MarkLessonChargesPaidHandler(
 
         if (!request.GroupByAgreementAndCurrency && accounts.Count != 1)
         {
-            logger.LogWarning(
-                "Lesson charges belong to different billing accounts. TutorId: {TutorId}, ChargeCount: {ChargeCount}, BillingAccountCount: {BillingAccountCount}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                chargeIds.Length,
-                accounts.Count,
-                request.RequestMetadata);
-
             throw new LessonChargesFromDifferentBillingAccountsException();
         }
         var paidAtUtc = request.PaidAtUtc ?? timeProvider.GetUtcNow();
@@ -90,10 +77,9 @@ public sealed class MarkLessonChargesPaidHandler(
             throw new LessonChargePaymentChangedException();
         }
 
-        logger.LogInformation(
-            "Lesson charges marked as paid. TutorId: {TutorId}, ChargeCount: {ChargeCount}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Lesson charges marked as paid. TutorId: {TutorId}, ChargeCount: {ChargeCount}, TraceId: {TraceId}",
             tutor.Id.Value,
             chargeIds.Length,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
     }
 }

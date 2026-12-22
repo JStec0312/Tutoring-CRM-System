@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Tutors.RescheduleLesson;
 [Authorize(Roles = nameof(UserRole.Tutor))]
 [Route("api/tutors/me/lessons")]
 public sealed class RescheduleLessonController(
-    ISender sender,
-    ILogger<RescheduleLessonController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPut("{lessonId:guid}/schedule")]
@@ -31,14 +30,6 @@ public sealed class RescheduleLessonController(
         {
             return Unauthorized();
         }
-
-        logger.LogInformation(
-            "Lesson rescheduling requested. UserId: {UserId}, LessonId: {LessonId}, StartsAt: {StartsAt}, DurationMinutes: {DurationMinutes}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            lessonId,
-            request.StartsAt,
-            request.DurationMinutes,
-            metadata);
 
         await sender.Send(
             new RescheduleLessonCommand(

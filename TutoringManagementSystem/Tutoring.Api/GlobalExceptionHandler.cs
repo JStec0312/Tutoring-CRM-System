@@ -4,7 +4,6 @@ using Tutoring.Domain.Common.Exceptions;
 namespace Tutoring.Api;
 using Features.Common.Exceptions;
 
-
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -39,8 +38,6 @@ public sealed class GlobalExceptionHandler(
                 "Resource not found",
                 notFoundException.Code,
                 notFoundException.Message),
-                
-            
 
             ConflictException conflictException => new ErrorDetails(
                 StatusCodes.Status409Conflict,
@@ -81,20 +78,25 @@ public sealed class GlobalExceptionHandler(
                 "Invalid request",
                 "Request.Invalid",
                 argumentException.Message),
-            
 
             _ => new ErrorDetails(
                 StatusCodes.Status500InternalServerError,
                 "Unexpected error",
                 "Server.UnexpectedError",
-                exception.ToString())
+                "An unexpected error occurred. Use the traceId when contacting support.")
         };
-        logger.LogError(exception, "An exception occurred: {Message}", exception.Message);
-        if (error.StatusCode == StatusCodes.Status500InternalServerError)
+        // Keep exception messages and objects out of logs: they may contain user data.
+        if (error.StatusCode >= StatusCodes.Status500InternalServerError)
         {
             logger.LogError(
-                exception,
-                "An unexpected exception occurred.");
+                "Request failed. Code: {Code}, ExceptionType: {ExceptionType}, TraceId: {TraceId}, StackTrace: {StackTrace}",
+                error.Code, exception.GetType().Name, httpContext.TraceIdentifier, exception.StackTrace);
+        }
+        else
+        {
+            logger.LogWarning(
+                "Request rejected. Code: {Code}, StatusCode: {StatusCode}, TraceId: {TraceId}",
+                error.Code, error.StatusCode, httpContext.TraceIdentifier);
         }
 
         httpContext.Response.StatusCode = error.StatusCode;
@@ -103,7 +105,6 @@ public sealed class GlobalExceptionHandler(
             new ProblemDetailsContext
             {
                 HttpContext = httpContext,
-                Exception = exception,
                 ProblemDetails = new ProblemDetails
                 {
                     Status = error.StatusCode,
@@ -111,7 +112,8 @@ public sealed class GlobalExceptionHandler(
                     Detail = error.Detail,
                     Extensions =
                     {
-                        ["code"] = error.Code
+                        ["code"] = error.Code,
+                        ["traceId"] = httpContext.TraceIdentifier
                     }
                 }
             });

@@ -23,12 +23,6 @@ public sealed class MarkLessonChargePaidHandler(
 
         if (tutor is null)
         {
-            logger.LogWarning(
-                "Tutor not found while marking lesson charge as paid. UserAccountId: {UserAccountId}, LessonChargeId: {LessonChargeId}, RequestMetadata: {RequestMetadata}",
-                request.UserAccountId.Value,
-                request.LessonChargeId,
-                request.RequestMetadata);
-
             throw new TutorNotFoundException(
                 request.UserAccountId.Value);
         }
@@ -50,12 +44,6 @@ public sealed class MarkLessonChargePaidHandler(
 
         if (billingAccount is null)
         {
-            logger.LogWarning(
-                "Lesson charge not found or not owned by tutor. TutorId: {TutorId}, LessonChargeId: {LessonChargeId}, RequestMetadata: {RequestMetadata}",
-                tutor.Id.Value,
-                request.LessonChargeId,
-                request.RequestMetadata);
-
             throw new LessonChargeNotFoundException(
                 tutor.Id.Value,
                 request.LessonChargeId);
@@ -64,7 +52,7 @@ public sealed class MarkLessonChargePaidHandler(
         var reference = request.Reference is null
             ? null
             : new PaymentReference(request.Reference);
-        
+
         var paidAtUtc = request.PaidAtUtc ?? DateTimeOffset.UtcNow;
 
         var payment = billingAccount.MarkChargeAsPaid(
@@ -81,13 +69,12 @@ public sealed class MarkLessonChargePaidHandler(
             throw new LessonChargePaymentChangedException();
         }
 
-        logger.LogInformation(
-            "Lesson charge marked as paid. TutorId: {TutorId}, BillingAccountId: {BillingAccountId}, LessonChargeId: {LessonChargeId}, PaymentId: {PaymentId}, PaidAtUtc: {PaidAtUtc}, RequestMetadata: {RequestMetadata}",
+        logger.LogInformation("Lesson charge marked as paid. TutorId: {TutorId}, BillingAccountId: {BillingAccountId}, LessonChargeId: {LessonChargeId}, PaymentId: {PaymentId}, PaidAtUtc: {PaidAtUtc}, TraceId: {TraceId}",
             tutor.Id.Value,
             billingAccount.Id.Value,
             request.LessonChargeId,
             payment.Id.Value,
             paidAtUtc,
-            request.RequestMetadata);
+            request.RequestMetadata.TraceId);
     }
 }

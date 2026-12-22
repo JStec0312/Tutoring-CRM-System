@@ -10,8 +10,7 @@ namespace Tutoring.Api.Features.Lessons.CancelLesson;
 [Authorize(Roles = nameof(UserRole.Tutor) + "," + nameof(UserRole.Student))]
 [Route("api/lessons")]
 public sealed class CancelLessonController(
-    ISender sender,
-    ILogger<CancelLessonController> logger)
+    ISender sender)
     : ControllerBase
 {
     [HttpPost("{lessonId:guid}/cancel")]
@@ -35,13 +34,6 @@ public sealed class CancelLessonController(
             UserAgent: Request.Headers
                 .UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-
-        logger.LogInformation(
-            "Lesson cancellation requested. UserId: {UserId}, LessonId: {LessonId}, CancellationParty: {CancellationParty}, RequestMetadata: {RequestMetadata}",
-            userAccountId,
-            lessonId,
-            request.CancellationParty,
-            metadata);
 
         await sender.Send(
             new CancelLessonCommand(

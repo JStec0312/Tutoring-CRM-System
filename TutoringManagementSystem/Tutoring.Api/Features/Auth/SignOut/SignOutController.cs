@@ -10,22 +10,17 @@ namespace Tutoring.Api.Features.Auth.SignOut;
 [Route("api/auth/sign-out")]
 public sealed class SignOutController(
     ISender sender,
-    IOptions<RefreshTokenOptions> refreshTokenOptions,
-    ILogger<SignOutController> logger) : ControllerBase
+    IOptions<RefreshTokenOptions> refreshTokenOptions) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> SignOut(
         CancellationToken cancellationToken)
     {
-    
         var metadata = new RequestMetadata(
             IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
             UserAgent: Request.Headers.UserAgent.ToString(),
             TraceId: HttpContext.TraceIdentifier);
-        logger.LogInformation(
-            "Sign out request received. IP: {IpAddress}, TraceId: {TraceId}",
-            metadata.IpAddress,
-            metadata.TraceId);    
+
         await sender.Send(
             new SignOutCommand(
                 Request.Cookies[refreshTokenOptions.Value.RefreshTokenCookieName],
@@ -33,7 +28,7 @@ public sealed class SignOutController(
             cancellationToken);
 
         DeleteRefreshTokenCookie();
-        
+
         return NoContent();
     }
 
