@@ -1,0 +1,42 @@
+// Collect only containers on the local application's Docker network.
+discovery.docker "application" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+
+  filter {
+    name   = "network"
+    values = [sys.env("ALLOY_DOCKER_NETWORK")]
+  }
+}
+
+discovery.relabel "application" {
+  targets = discovery.docker.application.targets
+
+  // Never collect Alloy's own output: echoing it would create a loop.
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "alloy"
+    action        = "drop"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    target_label = "environment"
+    replacement  = "local"
+  }
+}
+
+loki.source.docker "application" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.relabel.application.output
+  labels           = {}
+  refresh_interval = "5s"
+  forward_to       = [loki.echo.local.receiver]
+}
+
+// Temporary local output until a log store (Loki) is added.
+loki.echo "local" {}

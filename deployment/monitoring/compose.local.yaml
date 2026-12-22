@@ -1,4 +1,28 @@
 services:
+  alloy:
+    image: grafana/alloy:v1.14.0
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    environment:
+      ALLOY_DOCKER_NETWORK: ${API_DOCKER_NETWORK:-tutoring-crm-system_default}
+    ports:
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy/data
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
   grafana:
     ports:
       - "127.0.0.1:3000:3000"
@@ -31,3 +55,6 @@ networks:
   api:
     external: true
     name: ${API_DOCKER_NETWORK:-tutoring-crm-system_default}
+
+volumes:
+  alloy_data:

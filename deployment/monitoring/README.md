@@ -124,4 +124,47 @@ that `/dev/kmsg` is unavailable; local CPU/RAM monitoring does not require OOM e
 
 The host dashboard includes root filesystem usage on VPS. This panel is empty
 locally because the filesystem collector is disabled there. Availability probes,
-centralized logging and alerting remain pending; `up` only checks metric scraping.
+centralized log storage and alerting remain pending; `up` only checks metric scraping.
+
+## Local log collection (Alloy, #195)
+
+Alloy is included only in `compose.local.yaml`. Start it independently from this
+directory without restarting the application or other monitoring services:
+
+```powershell
+docker compose -f compose.yaml -f compose.local.yaml up -d --no-deps alloy
+```
+
+Open http://localhost:12345 for the collector's component status. Alloy reads
+container logs through the Docker API, selects containers on `API_DOCKER_NETWORK`
+(the same setting as above), and adds `service` and `environment="local"` labels.
+It excludes its own service to avoid collecting its echoed output in a loop.
+The Docker socket grants powerful access to the Docker daemon even when mounted
+read-only; this configuration is for a trusted local machine.
+
+At this stage, collected entries are printed to Alloy's own container output using
+[`loki.echo`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.echo/):
+
+```powershell
+docker compose -f compose.yaml -f compose.local.yaml logs --tail 50 -f alloy
+```
+
+Generate a request to the running API to see new entries. The collected logs are
+not yet searchable in Grafana: Loki storage, retention and sensitive-data filtering
+remain pending. Echo copies raw application logs into Alloy's local output; use
+local development data only. Its Docker output rotates at 10 MB with three files.
+The `alloy_data` volume stores read positions across container restarts, not a
+searchable log archive. Removing application containers or rotating their source
+logs while the collector is stopped can lose unread entries.
+
+Validate configuration changes before restarting Alloy:
+
+```powershell
+docker compose -f compose.yaml -f compose.local.yaml config --quiet
+docker compose -f compose.yaml -f compose.local.yaml run --rm --no-deps alloy validate /etc/alloy/config.alloy
+docker compose -f compose.yaml -f compose.local.yaml restart alloy
+```
+
+Configuration follows the official
+[Docker log source documentation](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.docker/).
+The VPS configuration does not include Alloy yet.
