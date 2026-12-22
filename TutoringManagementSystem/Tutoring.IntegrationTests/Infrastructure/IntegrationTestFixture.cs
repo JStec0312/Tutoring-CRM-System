@@ -34,6 +34,13 @@ public sealed class IntegrationTestFixture : IAsyncLifetime
 
     public IServiceProvider Services => _factory.Services;
 
+    public WebApplicationFactory<Program> WithMetrics() =>
+        _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Metrics:Enabled", "true");
+            builder.UseSetting("Metrics:Port", "0");
+        });
+
     public WebApplicationFactory<Program> WithTimeProvider(TimeProvider timeProvider) =>
         _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.Replace(ServiceDescriptor.Singleton(timeProvider))));

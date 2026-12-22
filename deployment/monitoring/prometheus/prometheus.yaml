@@ -14,3 +14,16 @@ scrape_configs:
     static_configs:
       - targets:
           - cadvisor:8080
+  - job_name: tutoring-api
+    static_configs:
+      - targets:
+          - tutoring-api:9091
+  - job_name: rabbitmq
+    static_configs:
+      - targets:
+          - tutoring-rabbitmq:15692
+  - job_name: sqlserver
+    scrape_interval: 30s
+    static_configs:
+      - targets:
+          - sql-exporter:9399

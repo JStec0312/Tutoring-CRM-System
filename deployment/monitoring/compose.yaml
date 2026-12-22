@@ -21,6 +21,14 @@ services:
   cadvisor:
     image: ghcr.io/google/cadvisor:0.55.1
     restart: unless-stopped
+  sql-exporter:
+    image: burningalchemist/sql_exporter:0.24.1
+    restart: unless-stopped
+    command:
+      - --config.file=/config/sql_exporter.yml
+    volumes:
+      - ./sql-exporter/sql_exporter.local.yml:/config/sql_exporter.yml:ro
+      - ./sql-exporter/tutoring.collector.yml:/config/tutoring.collector.yml:ro
 volumes:
   grafana_data:
   prometheus_data:

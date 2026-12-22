@@ -1,0 +1,12 @@
+global:
+  scrape_timeout: 5s
+  max_connections: 1
+  max_idle_connections: 1
+
+target:
+  data_source_name: 'sqlserver://tutoring_monitoring:MONITORING_PASSWORD@sqlserver:1433?database=TutoringDb&encrypt=true&TrustServerCertificate=true'
+  collectors:
+    - tutoring_sqlserver
+
+collector_files:
+  - /config/tutoring.collector.yml

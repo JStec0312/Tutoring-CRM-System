@@ -93,6 +93,7 @@ Desktop.ini
 AGENTS.md
 /.codex/
 /.secrets/
+/deployment/monitoring/sql-exporter/sql_exporter.local.yml
 .agents/skills/implement-user-story/SKILL.md
 .agents/skills/sync-us-docs/SKILL.md
 .agents/skills/test-backend-feature/SKILL.md

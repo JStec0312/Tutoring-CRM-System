@@ -83,6 +83,7 @@ services:
 
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./deployment/monitoring/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
 
   mailpit:
     image: axllent/mailpit:latest
@@ -121,6 +122,8 @@ services:
       RefreshToken__SecureRefreshTokenCookie: "false"
       FileStorage__RootPath: /app/storage
       ASPNETCORE_URLS: http://+:8080
+      Metrics__Enabled: "true"
+      Metrics__Port: "9091"
 
       ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=TutoringDb;User Id=tutoring_app;Password="${TUTORING_APP_PASSWORD:?Set TUTORING_APP_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
 

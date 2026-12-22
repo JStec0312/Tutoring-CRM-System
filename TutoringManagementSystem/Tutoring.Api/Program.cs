@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
+using Prometheus;
 using Tutoring.Api;
 using Tutoring.Api.Configuration;
 using Tutoring.Infrastructure;
@@ -75,8 +76,23 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSignalR();
 
+var metricsEnabled = builder.Configuration.GetValue<bool>("Metrics:Enabled");
+if (metricsEnabled)
+{
+    builder.Services.AddMetricServer(options =>
+    {
+        options.Port = builder.Configuration.GetValue<ushort>("Metrics:Port", 9091);
+    });
+}
+
 
 var app = builder.Build();
+
+app.UseRouting();
+if (metricsEnabled)
+{
+    app.UseHttpMetrics();
+}
 
 app.UseExceptionHandler();
 

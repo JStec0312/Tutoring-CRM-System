@@ -5,6 +5,9 @@ services:
   prometheus:
     ports:
       - "127.0.0.1:9090:9090"
+    networks:
+      - default
+      - api
   node-exporter:
     command:
       - --path.procfs=/host/proc
@@ -19,3 +22,12 @@ services:
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker:/var/lib/docker:ro
+  sql-exporter:
+    networks:
+      - default
+      - api
+
+networks:
+  api:
+    external: true
+    name: ${API_DOCKER_NETWORK:-tutoring-crm-system_default}

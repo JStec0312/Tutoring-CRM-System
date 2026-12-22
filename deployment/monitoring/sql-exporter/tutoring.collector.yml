@@ -1,0 +1,49 @@
+collector_name: tutoring_sqlserver
+metrics:
+  - metric_name: tutoring_sql_active_requests
+    type: gauge
+    help: 'Currently executing requests in TutoringDb, excluding this collector.'
+    values: [request_count]
+    query: |
+      SELECT COUNT_BIG(*) AS request_count
+      FROM sys.dm_exec_requests
+      WHERE database_id = DB_ID() AND session_id <> @@SPID;
+
+  - metric_name: tutoring_sql_blocked_requests
+    type: gauge
+    help: 'Requests in TutoringDb blocked by another session.'
+    values: [request_count]
+    query: |
+      SELECT COUNT_BIG(*) AS request_count
+      FROM sys.dm_exec_requests
+      WHERE database_id = DB_ID()
+        AND blocking_session_id > 0 AND session_id <> @@SPID;
+
+  - metric_name: tutoring_sql_user_sessions
+    type: gauge
+    help: 'User sessions across the SQL Server instance, excluding this collector.'
+    values: [session_count]
+    query: |
+      SELECT COUNT_BIG(*) AS session_count
+      FROM sys.dm_exec_sessions
+      WHERE is_user_process = 1 AND session_id <> @@SPID;
+
+  - metric_name: tutoring_sql_database_size_bytes
+    type: gauge
+    help: 'Allocated TutoringDb file size in bytes, grouped by data or transaction log.'
+    key_labels: [file_type]
+    values: [size_bytes]
+    query: |
+      SELECT type_desc AS file_type, SUM(CAST(size AS bigint)) * 8192 AS size_bytes
+      FROM sys.database_files
+      GROUP BY type_desc;
+
+  - metric_name: tutoring_sql_batches_total
+    type: counter
+    help: 'SQL batches received across the instance since SQL Server started, including monitoring.'
+    values: [batch_count]
+    query: |
+      SELECT cntr_value AS batch_count
+      FROM sys.dm_os_performance_counters
+      WHERE RTRIM(object_name) LIKE '%:SQL Statistics'
+        AND counter_name = 'Batch Requests/sec';
