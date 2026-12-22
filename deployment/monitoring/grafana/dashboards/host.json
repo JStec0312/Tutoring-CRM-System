@@ -1,10 +1,10 @@
 {
   "uid": "tutoring-host",
   "title": "Host resources",
-  "description": "Linux host metrics from Node Exporter. Locally these describe the Docker Desktop Linux VM, not the Windows host. CPU is averaged across all cores; available RAM includes reclaimable memory.",
+  "description": "Linux host metrics from Node Exporter. Locally these describe the Docker Desktop Linux VM, not the Windows host. CPU is averaged across all cores; available RAM includes reclaimable memory. Root filesystem usage is available on VPS only; the local filesystem collector is disabled.",
   "tags": ["monitoring", "host"],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "timezone": "browser",
   "refresh": "15s",
@@ -75,6 +75,30 @@
       ],
       "fieldConfig": {
         "defaults": { "unit": "suffix:GiB", "min": 0, "decimals": 2 },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Root filesystem usage (VPS)",
+      "description": "Percentage of root filesystem capacity unavailable to a non-root process, including reserved space. Local filesystem metrics are disabled, so this panel is empty locally.",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=\"/\", fstype!~\"tmpfs|devtmpfs|overlay\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=\"/\", fstype!~\"tmpfs|devtmpfs|overlay\"})",
+          "legendFormat": "{{instance}} {{device}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0, "max": 100, "decimals": 1 },
         "overrides": []
       },
       "options": {

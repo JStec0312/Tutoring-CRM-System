@@ -43,6 +43,7 @@ services:
     cpus: 1
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+      - /opt/tutoringcrm/dev/monitoring/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 30s
@@ -114,6 +115,8 @@ services:
       GoogleSignIn__ClientId: "${GOOGLE_WEB_CLIENT_ID:?Missing Google Client ID}"
       ASPNETCORE_ENVIRONMENT: Dev
       ASPNETCORE_URLS: http://+:8080
+      Metrics__Enabled: "true"
+      Metrics__Port: "9091"
       ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=TutoringDb;User Id=tutoring_app;Password="${TUTORING_APP_PASSWORD:?Missing application password}";Encrypt=True;TrustServerCertificate=True'
       Jwt__SecretKey: "${JWT_SECRET:?Missing JWT key}"
       RabbitMq__HostName: rabbitmq

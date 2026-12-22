@@ -2,6 +2,8 @@
 
 Related issue: [#211](https://github.com/JStec0312/Tutoring-CRM-System/issues/211).
 
+For the manually deployed DEV VPS stack, see [VPS instructions](VPS.md).
+
 Run the application stack first, with its normal local environment configured:
 
 ```powershell
@@ -120,5 +122,6 @@ Filesystem metrics are disabled locally. cAdvisor reports each Docker container'
 CPU and memory working set; CPU 100% represents one logical CPU. cAdvisor may warn
 that `/dev/kmsg` is unavailable; local CPU/RAM monitoring does not require OOM events.
 
-VPS configuration, disk monitoring, availability probes, resource/retention limits,
-centralized logging and alerting remain pending.
+The host dashboard includes root filesystem usage on VPS. This panel is empty
+locally because the filesystem collector is disabled there. Availability probes,
+centralized logging and alerting remain pending; `up` only checks metric scraping.
