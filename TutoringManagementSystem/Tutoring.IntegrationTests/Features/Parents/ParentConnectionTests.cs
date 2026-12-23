@@ -189,6 +189,41 @@ public sealed class ParentConnectionTests(IntegrationTestFixture fixture) : Inte
         Assert.Empty(await ReadStudentsAsync(session.Login.AccessToken));
     }
 
+    [Fact]
+    public async Task PendingInvitations_AreParentScopedAvailableAndDoNotExposeTokens()
+    {
+        var parent = await RegisterAsync("parent", ParentEmail);
+        var other = await RegisterAsync("parent", "other-parent@example.com");
+        var student = await RegisterAsync("student", StudentEmail);
+        var expired = await InviteAsync(parent);
+        var current = await InviteAsync(parent);
+        var otherInvitation = await InviteAsync(other);
+        using var list = await SendAsync(HttpMethod.Get, InvitePath, parent);
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.True(list.Headers.CacheControl?.NoStore);
+        var json = await list.Content.ReadAsStringAsync();
+        var entries = (await list.Content.ReadFromJsonAsync<JsonElement[]>())!;
+        Assert.Equal(current.InvitationId, Assert.Single(entries).GetProperty("invitationId").GetGuid());
+        Assert.Equal(StudentEmail, entries[0].GetProperty("email").GetString());
+        Assert.DoesNotContain("token", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("invitationUrl", json, StringComparison.OrdinalIgnoreCase);
+        using var accepted = await AcceptAsync(student, Token(current));
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        using var afterAcceptance = await SendAsync(HttpMethod.Get, InvitePath, parent);
+        Assert.Equal("[]", await afterAcceptance.Content.ReadAsStringAsync());
+        await ExecuteDbAsync(async db =>
+        {
+            await db.ParentInvitations.Where(invitation => invitation.Id == new Tutoring.Domain.Parents.ParentInvitationId(otherInvitation.InvitationId))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(invitation => invitation.ValidUntilUtc, DateTimeOffset.UtcNow.AddMinutes(-1)));
+        });
+        using var afterExpiry = await SendAsync(HttpMethod.Get, InvitePath, other);
+        Assert.Equal("[]", await afterExpiry.Content.ReadAsStringAsync());
+        using var anonymous = await Client.GetAsync(InvitePath);
+        using var wrongRole = await SendAsync(HttpMethod.Get, InvitePath, student);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, wrongRole.StatusCode);
+    }
+
     private async Task<string> RegisterAsync(string role, string email)
     {
         using var response = await Client.PostAsJsonAsync("/api/auth/register/" + role,

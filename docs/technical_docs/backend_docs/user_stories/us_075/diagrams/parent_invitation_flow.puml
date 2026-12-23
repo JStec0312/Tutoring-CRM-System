@@ -8,6 +8,9 @@ database "SQL Server" as Db
 participant "Outbox / RabbitMQ" as Queue
 participant "Email worker" as Mail
 
+Parent -> Api: GET /api/parents/me/student-invitations
+Api -> Db: Read own available pending invitations
+Api --> Parent: Pending metadata, no credentials
 Parent -> Api: POST /api/parents/me/student-invitations\n{ email }
 Api -> Db: Resolve active registered student\nCheck no existing connection
 Api -> Db: Expire previous pending invitations\nSave invitation + outbox event atomically

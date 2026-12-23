@@ -14,6 +14,7 @@ The portal is read-only. Parent-specific routes reuse the existing Student read 
 
 - Registration: [RegisterParent](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Auth/RegisterParent/), [RegisterWithGoogle](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Auth/RegisterWithGoogle/)
 - Implementation: [InviteStudent](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Parents/InviteStudent/), [GetParentInvitation](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Parents/GetParentInvitation/), [AcceptParentInvitation](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Parents/AcceptParentInvitation/), [GetConnections](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Parents/GetConnections/)
+- Pending invitations: [GetPendingStudentInvitations](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Parents/GetPendingStudentInvitations/)
 - Read access: [ParentStudentAccess](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Parents/Common/ParentStudentAccess.cs), [AgreementAccessQueries](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Common/Authorization/AgreementAccessQueries.cs)
 - Reused reads: [GetStudentAgreements](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Students/GetStudentAgreements/), [GetStudentLessons](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Students/GetStudentLessons/), [GetStudentCharges](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Students/GetStudentCharges/), [GetLearningMaterials](../../../../../TutoringManagementSystem/Tutoring.Api/Features/LearningMaterials/GetLearningMaterials/), [DownloadLearningMaterial](../../../../../TutoringManagementSystem/Tutoring.Api/Features/LearningMaterials/DownloadLearningMaterial/)
 - Domain: [ParentInvitation](../../../../../TutoringManagementSystem/Tutoring.Domain/Parents/ParentInvitation.cs), [ParentStudentLink](../../../../../TutoringManagementSystem/Tutoring.Domain/Parents/ParentStudentLink.cs)
@@ -37,6 +38,7 @@ Controllers, handlers, commands/queries, request contracts and response contract
 | POST | `/api/auth/google/register` | Anonymous continuation | Existing Google registration also accepts `role: "Parent"`. |
 | POST | `/api/auth/login` or `/api/auth/mobile/login` | Anonymous | Existing web/native session flow accepts active Parent accounts. |
 | POST | `/api/parents/me/student-invitations` | `Parent` role | Body: `{ email }`. Creates an invitation and outbox message; returns `200 OK` with `{ invitationId, invitationUrl, validUntilUtc }`. |
+| GET | `/api/parents/me/student-invitations` | `Parent` role | Returns only the caller's current pending invitations as `{ invitationId, email, validUntilUtc }[]`, newest first, with `Cache-Control: no-store`. |
 | GET | `/api/parent-invitations/{token}` | `Student` role, invited email | Returns `200 OK` with `{ parentName, validUntilUtc }`, without creating a connection. Response uses `Cache-Control: no-store`. |
 | POST | `/api/parent-invitations/{token}/accept` | `Student` role, invited email | Creates the connection; returns `200 OK` with `{ studentId }`. No request body. |
 | GET | `/api/parents/me/students` | `Parent` role | Returns `200 OK` with `{ studentId, displayName }[]` for the caller's connected, active students, sorted by display name. No matches returns `[]`. |
@@ -93,7 +95,7 @@ No tutor private notes, lesson notes, storage locations or account credentials a
 
 The parent dashboard links each connected student to `/parent/students/{studentId}`. That screen reuses `AgreementPicker`, the responsive `StudentTable`, `StudentPage`, query feedback, `MaterialDownloadButton`, amount/date formatting and the existing Student API adapters. It offers Lessons, Materials and Payments sections for the selected agreement, with loading, empty, retry and download-error states. Changing student or session remounts the screen; changing agreement unmounts and cancels the previous section request so stale results cannot populate the next view.
 
-The parent dashboard reuses shared form controls, the authenticated API client and workspace loading/error/retry handling. It contains the invitation email form, a confirmation that delivery was queued, a refresh action and the list of connected students. Parent state is remounted for each session.
+The parent dashboard reuses shared form controls, the authenticated API client and workspace loading/error/retry handling. It opens the invitation email form through an Invite student action, confirms creation, and refreshes the connected-student and outgoing pending-invitation lists after submission. A parent without students or pending invitations sees an empty dashboard with actions instead of a no-students notice. Sign-out is available on both the parent dashboard and student read view. Parent state is remounted for each session.
 
 `/parent-invitations/{token}` reuses the existing invitation screen with Parent-specific text, preview and acceptance endpoint. The token and invitation kind survive web reloads in the tab and are retained during sign-in. Both web and native layouts retain the existing role guards. Student and Tutor mutation permissions remain unchanged. The entire Parent route group is guarded for Parent accounts on web and native.
 
@@ -121,7 +123,7 @@ The development bootstrap adds active account `parent.dev@test.pl` with password
 
 Client tests cover sending a parent invitation, validation, success and conflict feedback, loading connected students, refresh, preserved return links, parent preview, explicit acceptance, wrong-recipient errors and retry. Existing student-invitation and portal-selection tests are retained. The parent read tests exercise all three sections, file downloads, agreement/student switching, stale request cancellation, empty states and retry; existing Student API and flow tests verify that their default endpoints are preserved.
 
-Validation: 32 selected API integration cases passed on SQL Server using Testcontainers, and 28 selected client cases passed. Integration tests verify outbox persistence with messaging hosted services disabled; full RabbitMQ/SMTP delivery has not been exercised. TypeScript and lint checks passed. The PlantUML source was rendered to SVG and the diagram was visually inspected. No manual browser viewport or native device verification has been performed. The read-view client selection added 27 passing cases; the focused API rerun passed all 11 cases after correcting two test fixtures; the other 17 selected Student/material regression cases had passed in the preceding run.
+Validation: 32 selected API integration cases passed on SQL Server using Testcontainers, and 28 selected client cases passed. Integration tests verify outbox persistence with messaging hosted services disabled; full RabbitMQ/SMTP delivery has not been exercised. TypeScript and lint checks passed. The PlantUML source was rendered to SVG and the diagram was visually inspected. The parent dashboard, on-demand invitation form and student-view sign-out were manually verified in Expo web. No native device verification has been performed. The read-view client selection added 27 passing cases; the focused API rerun passed all 11 cases after correcting two test fixtures; the other 17 selected Student/material regression cases had passed in the preceding run.
 
 Run from `TutoringManagementSystem` with Docker access:
 
@@ -141,3 +143,15 @@ npx vitest run tests/features/parent tests/features/student/student-api.test.ts 
 The student overview and Notifications now list pending invitations from parents and tutors. `GET /api/students/me/invitations` is recipient-scoped and excludes credentials. `POST /api/students/me/invitations/{invitationId}/accept` accepts `{ type: "Parent" }` for a parent invitation and reuses `AcceptParentInvitationHandler`, including recipient, expiry, status and atomic one-use checks. Parent email links remain supported.
 
 The inbox follow-up is tracked by [#201](https://github.com/JStec0312/Tutoring-CRM-System/issues/201) and documented with its API, implementation, tests and diagram in [US-006](../us_006/README.md#received-invitation-inbox-201). It introduces no additional migration.
+
+## Parent dashboard follow-up (#213)
+
+`GET /api/parents/me/student-invitations` reads the parent account ID from JWT `sub` and returns only its unexpired Created/Sent invitations that do not already have a connection. Replaced, accepted and expired invitations are excluded. Results contain the invitation ID, recipient email and expiry, with no token, hash or raw invitation URL. Empty results are `200 OK` with `[]`; missing authentication is `401` and other roles receive `403`.
+
+The dashboard loads connected students and pending invitations together. It shows each section only when it has entries and opens the email form through Invite student. Success closes the form and reloads both lists. A conflict keeps the form and entered email available. Both the dashboard and the linked-student screen expose the shared English Sign out action.
+
+The ParentConnectionTests pending-list case verifies ownership, replacement, acceptance, expiry, exclusion of credentials and authorization. Client coverage verifies the quiet empty dashboard, on-demand form, refreshed pending list, conflicts and sign-out from the student view. No migration is needed for this follow-up.
+
+Follow-up validation: all 16 ParentConnectionTests cases passed, including the pending-invitation ownership and availability checks. Client tests cover the quiet empty dashboard, invitation submission/refetch, existing pending invitations and direct student-view sign-out. The local API was fully restarted after adding the handler so MediatR registration was refreshed.
+
+The combined auth, parent and invitation client selection passed all 135 cases. TypeScript and lint checks passed.
