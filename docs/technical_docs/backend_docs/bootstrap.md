@@ -17,7 +17,7 @@ The bootstrap creates a deterministic set of development data. Entity IDs are ha
 
 The same password applies to all development accounts. The Parent account is active and initially has no linked students. Sign in as `parent.dev@test.pl`, invite `student1.dev@test.pl` or `student2.dev@test.pl`, then accept the emailed link using that student's account.
 
-Running `bootstrap/bootstrap.sql` again adds the Parent account to an existing bootstrap without duplicating sample lessons, agreements or payments. The script is updated here; it has not been run against the local development database.
+Running `bootstrap/bootstrap.sql` again adds the Parent account to an existing bootstrap without duplicating sample lessons, agreements or payments. The script was verified on the recreated local development database after applying all 35 migrations. It sets QUOTED_IDENTIFIER ON explicitly so inserts work with filtered indexes when executed through sqlcmd.
 
 ## Domain Data
 

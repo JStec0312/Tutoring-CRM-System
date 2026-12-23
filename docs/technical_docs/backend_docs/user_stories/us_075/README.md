@@ -75,7 +75,7 @@ The invitation table stores the token hash. The raw token appears in the returne
 
 The invited student can preview the parent's username and expiry before confirming. Acceptance validates the token, status, expiry, parent account and recipient email, then resolves the Student from the signed-in account. A conditional status update claims the invitation in the same transaction that inserts `ParentStudentLink`. Concurrent use of the same invitation produces one success and one conflict. The composite Parent+Student key also prevents duplicate connections across invitations. It creates no agreement, lesson, billing account or payment.
 
-The link and invitation tables are added by `AddParentStudentConnections`; existing tables are unchanged. The migration is generated and exercised only against isolated integration-test databases. It has not been applied to the development database.
+The link and invitation tables are added by `AddParentStudentConnections`; existing tables are unchanged. The migration was verified against isolated integration-test databases and then applied to the local development TutoringDb after an explicitly authorized reset. All 35 migrations are recorded, including AddParentStudentConnections.
 
 Deleting either connected account removes its connections, invitations and related queued emails using the existing account-deletion flow. A parent listing omits archived students and inactive student accounts.
 
@@ -97,7 +97,7 @@ The parent dashboard reuses shared form controls, the authenticated API client a
 
 `/parent-invitations/{token}` reuses the existing invitation screen with Parent-specific text, preview and acceptance endpoint. The token and invitation kind survive web reloads in the tab and are retained during sign-in. Both web and native layouts retain the existing role guards. Student and Tutor mutation permissions remain unchanged. The entire Parent route group is guarded for Parent accounts on web and native.
 
-The development bootstrap adds active account `parent.dev@test.pl` with password `Password123!` and deterministic ID ending in `004`. It starts without connected students so the invitation flow can be exercised. Repeating the bootstrap adds this account to existing sample data without duplicating lessons or billing records. The script has not been run against the development database.
+The development bootstrap adds active account `parent.dev@test.pl` with password `Password123!` and deterministic ID ending in `004`. It starts without connected students so the invitation flow can be exercised. Repeating the bootstrap adds this account to existing sample data without duplicating lessons or billing records. The script was run successfully against the recreated local development database. It produced 4 accounts (including one active Parent), 3 Student profiles, 4 agreements, 10 lessons and 4 charges. Parent invitation and connection tables start empty.
 
 ## Diagrams
 

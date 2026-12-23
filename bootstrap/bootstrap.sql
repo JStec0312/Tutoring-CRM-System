@@ -1,5 +1,6 @@
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+SET QUOTED_IDENTIFIER ON;
 
 IF DB_NAME() <> N'TutoringDb'
     THROW 50000, 'Run the bootstrap against the development TutoringDb database.', 1;
