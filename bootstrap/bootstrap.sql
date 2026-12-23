@@ -11,6 +11,21 @@ DECLARE @PaymentId uniqueidentifier = NEWID();
 
 BEGIN TRANSACTION;
 
+-- Keep the parent account additive when the rest of the sample data already exists.
+IF NOT EXISTS (SELECT 1 FROM dbo.UserAccounts WITH (UPDLOCK, HOLDLOCK)
+               WHERE Id = '00000000-0000-0000-0000-000000000004')
+BEGIN
+    INSERT INTO dbo.UserAccounts (Id, Email, PasswordHash, UserName, Status, CreatedAtUtc)
+    VALUES ('00000000-0000-0000-0000-000000000004', N'parent.dev@test.pl', @PasswordHash, N'dev-parent', N'Active', @CreatedAtUtc);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.UserAccountRoles
+               WHERE UserAccountId = '00000000-0000-0000-0000-000000000004' AND Role = N'Parent')
+BEGIN
+    INSERT INTO dbo.UserAccountRoles (UserAccountId, Role)
+    VALUES ('00000000-0000-0000-0000-000000000004', N'Parent');
+END;
+
 IF EXISTS (SELECT 1 FROM dbo.UserAccounts WITH (UPDLOCK, HOLDLOCK)
            WHERE Id = '00000000-0000-0000-0000-000000000001')
 BEGIN

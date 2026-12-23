@@ -13,7 +13,7 @@ public sealed class GetLearningMaterialsHandler(TutoringDbContext db)
     public async Task<IReadOnlyList<LearningMaterialResponse>> Handle(
         GetLearningMaterialsQuery request, CancellationToken cancellationToken)
     {
-        var agreement = await db.TutoringAgreements.AsNoTracking().ForParticipant(request.AccountId)
+        var agreement = await db.TutoringAgreements.AsNoTracking().ForReader(request.AccountId, db.ParentStudentLinks)
             .Where(agreement => agreement.Id == request.AgreementId)
             .Select(agreement => new { agreement.Tutor.UserAccountId })
             .SingleOrDefaultAsync(cancellationToken)

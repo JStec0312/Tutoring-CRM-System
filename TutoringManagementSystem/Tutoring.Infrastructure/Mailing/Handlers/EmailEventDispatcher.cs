@@ -67,6 +67,18 @@ public sealed class EmailEventDispatcher
             }
         }
 
+        if (eventType == ParentInvitationCreatedIntegrationEvent.EventType)
+        {
+            using var document = JsonDocument.Parse(payload);
+            var invitationId = new Tutoring.Domain.Parents.ParentInvitationId(document.RootElement.GetProperty("InvitationId").GetGuid());
+            var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+            if (!await db.ParentInvitations.AnyAsync(x => x.Id == invitationId &&
+                    x.ParentAccount.Status == AccountStatus.Active && x.ValidUntilUtc > now &&
+                    (x.Status == Tutoring.Domain.StudentInvitations.InvitationStatus.Created ||
+                     x.Status == Tutoring.Domain.StudentInvitations.InvitationStatus.Sent), cancellationToken))
+                return;
+        }
+
         await handler.HandleAsync(
             payload,
             cancellationToken);

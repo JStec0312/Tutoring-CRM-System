@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor white
+title Parent reads a linked student's data (US-075)
+actor Parent
+participant "Parent student screen" as Ui
+participant "Existing read API / handlers" as Api
+database "SQL Server" as Db
+participant "File storage" as Storage
+Parent -> Ui: Select connected student and agreement
+Ui -> Api: GET /parents/me/students/{studentId}/agreements
+Api -> Db: Check active parent + student connection
+alt Missing, foreign or inactive connection
+  Api --> Ui: 404 Students.NotFound
+else Active connection
+  Api -> Db: Existing Student agreement projection
+  Api --> Ui: Agreement choices
+  Parent -> Ui: Open Lessons or Payments
+  Ui -> Api: GET parent student agreement /lessons or /charges
+  Api -> Db: Recheck link and agreement student ownership
+  Api --> Ui: Existing Student response contracts
+  Parent -> Ui: Open Materials
+  Ui -> Api: GET /learning-materials?tutoringAgreementId=...
+  Api -> Db: ForReader: participant or active parent link
+  Api --> Ui: Shared material metadata
+  Parent -> Ui: Download material
+  Ui -> Api: GET /learning-materials/{id}/download
+  Api -> Db: Recheck read access and material status
+  Api -> Storage: Open file
+  Api --> Ui: Authenticated attachment, no-store
+end
+note over Ui, Api
+No cancellation, uploads, edits or payment mutations.
+Student/connection changes discard previous screen state.
+end note
+@enduml

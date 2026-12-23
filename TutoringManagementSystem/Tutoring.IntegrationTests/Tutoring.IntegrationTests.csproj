@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <None Include="..\..\bootstrap\bootstrap.sql" Link="TestAssets\bootstrap.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\database\security\least-privilege.sql" Link="TestAssets\least-privilege.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

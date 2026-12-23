@@ -19,7 +19,7 @@ public sealed class DownloadLearningMaterialHandler(
     {
         var materialId = new LearningMaterialId(request.MaterialId);
         var accessibleAgreementIds = dbContext.TutoringAgreements
-            .ForParticipant(request.UserAccountId)
+            .ForReader(request.UserAccountId, dbContext.ParentStudentLinks)
             .Select(agreement => agreement.Id);
 
         var material = await dbContext.LearningMaterials.AsNoTracking().SingleOrDefaultAsync(

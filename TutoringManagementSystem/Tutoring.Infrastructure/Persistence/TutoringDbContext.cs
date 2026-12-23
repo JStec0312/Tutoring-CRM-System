@@ -35,6 +35,9 @@ public sealed class TutoringDbContext
 
     public DbSet<TutoringAgreement> TutoringAgreements => Set<TutoringAgreement>();
 
+    public DbSet<Tutoring.Domain.Parents.ParentInvitation> ParentInvitations => Set<Tutoring.Domain.Parents.ParentInvitation>();
+    public DbSet<Tutoring.Domain.Parents.ParentStudentLink> ParentStudentLinks => Set<Tutoring.Domain.Parents.ParentStudentLink>();
+
     public DbSet<StudentInvitation> StudentInvitations => Set<StudentInvitation>();
 
     public DbSet<Lesson> Lessons => Set<Lesson>();

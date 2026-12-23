@@ -1,4 +1,5 @@
 using MediatR;
+using Tutoring.Api.Features.Parents.Common;
 using Microsoft.EntityFrameworkCore;
 using Tutoring.Infrastructure.Persistence;
 
@@ -10,8 +11,15 @@ public sealed class GetStudentAgreementsHandler(TutoringDbContext db)
     public async Task<IReadOnlyList<StudentAgreementResponse>> Handle(
         GetStudentAgreementsQuery request, CancellationToken cancellationToken)
     {
+        var studentAccountId = request.AccountId;
+        if (request.StudentId.HasValue)
+        {
+            studentAccountId = await ParentStudentAccess.GetStudentAccountIdAsync(
+                db, request.AccountId, request.StudentId.Value, cancellationToken);
+        }
+
         return await db.TutoringAgreements.AsNoTracking()
-            .Where(agreement => agreement.Student.UserAccountId == request.AccountId)
+            .Where(agreement => agreement.Student.UserAccountId == studentAccountId)
             .OrderBy(agreement => agreement.Subject.Name).ThenBy(agreement => agreement.Id)
             .Select(agreement => new StudentAgreementResponse(
                 agreement.Id.Value, agreement.AgreementTitle.Value, agreement.Subject.Name,

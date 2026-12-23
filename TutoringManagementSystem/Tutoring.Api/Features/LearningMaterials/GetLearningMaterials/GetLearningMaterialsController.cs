@@ -7,7 +7,7 @@ using Tutoring.Domain.TutoringAgreements;
 namespace Tutoring.Api.Features.LearningMaterials.GetLearningMaterials;
 
 [ApiController]
-[Authorize(Roles = nameof(UserRole.Tutor) + "," + nameof(UserRole.Student))]
+[Authorize(Roles = nameof(UserRole.Tutor) + "," + nameof(UserRole.Student) + "," + nameof(UserRole.Parent))]
 [Route("api/learning-materials")]
 public sealed class GetLearningMaterialsController(ISender sender) : ControllerBase
 {

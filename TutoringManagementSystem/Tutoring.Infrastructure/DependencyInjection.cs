@@ -76,6 +76,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IEmailEventHandler,UserRegisteredEmailHandler>();
         services.AddSingleton<IEmailEventHandler, PasswordResetRequestedEmailHandler>();
         services.AddSingleton<IEmailEventHandler, StudentInvitationCreatedEmailHandler>();
+        services.AddSingleton<IEmailEventHandler, ParentInvitationCreatedEmailHandler>();
 
         services.AddSingleton<EmailEventDispatcher>();
         services.AddSingleton<ILiveKitTokenGenerator, LiveKitTokenGenerator>();

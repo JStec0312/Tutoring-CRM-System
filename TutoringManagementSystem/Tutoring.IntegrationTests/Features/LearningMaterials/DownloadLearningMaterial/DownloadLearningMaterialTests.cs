@@ -100,12 +100,15 @@ public sealed class DownloadLearningMaterialTests(IntegrationTestFixture fixture
     [Fact]
     public async Task AdministratorWithoutParticipantRole_Returns403()
     {
-        var tutor = await CreateTutorAsync("tutor@test.pl", "tutor");
-        var accountId = new UserAccountId(Guid.Parse(new JsonWebToken(tutor.AccessToken).Subject));
-        var account = await ExecuteDbAsync(db => db.UserAccounts.AsNoTracking()
-            .SingleAsync(user => user.Id == accountId));
-        var administrator = new UserAccount(account.Email, account.PasswordHash, account.Profile, DateTimeOffset.UtcNow);
+        var administrator = new UserAccount(new Tutoring.Domain.Common.EmailAddress("admin@test.pl"), null,
+            new PersonalProfile("administrator"), DateTimeOffset.UtcNow);
         administrator.AssignRole(UserRole.Administrator);
+        administrator.Activate();
+        await ExecuteDbAsync(async db =>
+        {
+            db.UserAccounts.Add(administrator);
+            await db.SaveChangesAsync();
+        });
         using var scope = Fixture.Services.CreateScope();
         var token = scope.ServiceProvider.GetRequiredService<IJwtTokenGenerator>().Generate(administrator);
 

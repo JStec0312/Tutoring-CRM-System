@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor white
+title Parent invites a student (US-075)
+actor Parent
+actor Student
+participant "Parent API" as Api
+database "SQL Server" as Db
+participant "Outbox / RabbitMQ" as Queue
+participant "Email worker" as Mail
+
+Parent -> Api: POST /api/parents/me/student-invitations\n{ email }
+Api -> Db: Resolve active registered student\nCheck no existing connection
+Api -> Db: Expire previous pending invitations\nSave invitation + outbox event atomically
+Api --> Parent: 200 invitation link + expiry
+Queue -> Db: Read pending outbox event
+Queue -> Mail: parent-invitations.created.v1
+Mail --> Student: Email /parent-invitations/{token}
+Student -> Api: Sign in as invited student\nGET /api/parent-invitations/{token}
+Api -> Db: Validate token, expiry, parent and recipient
+Api --> Student: Parent username + expiry
+Student -> Api: Explicit confirmation\nPOST /api/parent-invitations/{token}/accept
+Api -> Db: Revalidate invitation and student
+alt Valid, available invitation
+  group One transaction
+    Api -> Db: Conditionally mark invitation Accepted
+    Api -> Db: Insert unique ParentStudentLink
+  end
+  Api --> Student: 200 studentId
+else Unknown, unavailable or wrong recipient
+  Api --> Student: 404 / 409 / 403, no connection
+end
+Parent -> Api: GET /api/parents/me/students
+Api -> Db: Read active students linked to JWT parent
+Api --> Parent: Connected students only
+note over Parent, Student
+Parent views are read-only.
+Existing Student and Tutor mutations stay protected.
+end note
+@enduml

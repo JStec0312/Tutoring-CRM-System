@@ -122,10 +122,18 @@ public sealed class DeleteAccountHandler(
         var invitationIds = invitations.Select(invitation => invitation.Id.Value).ToHashSet();
         db.StudentInvitations.RemoveRange(invitations);
 
+        var parentInvitations = await db.ParentInvitations
+            .Where(x => x.ParentAccountId == accountId || x.Recipient.Value == email).ToListAsync(cancellationToken);
+        invitationIds.UnionWith(parentInvitations.Select(x => x.Id.Value));
+        db.ParentInvitations.RemoveRange(parentInvitations);
+        await db.ParentStudentLinks.Where(x => x.ParentAccountId == accountId || x.Student.UserAccountId == accountId)
+            .ExecuteDeleteAsync(cancellationToken);
+
         var messages = await db.OutboxMessages.Where(message =>
                 message.Type == UserRegisteredIntegrationEvent.EventType ||
                 message.Type == PasswordResetRequestedIntegrationEvent.EventType ||
-                message.Type == StudentInvitationCreatedIntegrationEvent.EventType)
+                message.Type == StudentInvitationCreatedIntegrationEvent.EventType ||
+                message.Type == ParentInvitationCreatedIntegrationEvent.EventType)
             .ToListAsync(cancellationToken);
         foreach (var message in messages)
         {

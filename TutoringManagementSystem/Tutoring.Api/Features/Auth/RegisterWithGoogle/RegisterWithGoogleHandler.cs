@@ -23,7 +23,8 @@ public sealed class RegisterWithGoogleHandler(
         {
             "Tutor" => UserRole.Tutor,
             "Student" => UserRole.Student,
-            _ => throw new ArgumentException("Select the Tutor or Student role.", nameof(request.Role))
+            "Parent" => UserRole.Parent,
+            _ => throw new ArgumentException("Select the Tutor, Student or Parent role.", nameof(request.Role))
         };
         // Hash the continuation token to securely identify the Google sign-in continuation.
         var tokenHash = GoogleSignInContinuation.HashToken(request.ContinuationToken);

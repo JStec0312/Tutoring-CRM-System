@@ -13,6 +13,11 @@ The bootstrap creates a deterministic set of development data. Entity IDs are ha
 | Tutor account | `00000000-0000-0000-0000-000000000001` | `stecu03@gmail.com` | `Password123!` |
 | Student Anna account | `00000000-0000-0000-0000-000000000002` | `student1.dev@test.pl` |
 | Student Piotr account | `00000000-0000-0000-0000-000000000003` | `student2.dev@test.pl` |
+| Parent account | `00000000-0000-0000-0000-000000000004` | `parent.dev@test.pl` | `Password123!` |
+
+The same password applies to all development accounts. The Parent account is active and initially has no linked students. Sign in as `parent.dev@test.pl`, invite `student1.dev@test.pl` or `student2.dev@test.pl`, then accept the emailed link using that student's account.
+
+Running `bootstrap/bootstrap.sql` again adds the Parent account to an existing bootstrap without duplicating sample lessons, agreements or payments. The script is updated here; it has not been run against the local development database.
 
 ## Domain Data
 

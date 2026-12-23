@@ -391,6 +391,63 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                     b.ToTable("LessonWhiteboards", (string)null);
                 });
 
+            modelBuilder.Entity("Tutoring.Domain.Parents.ParentInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ParentAccountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ParentAccountId");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset>("ValidUntilUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentAccountId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ParentInvitations", (string)null);
+                });
+
+            modelBuilder.Entity("Tutoring.Domain.Parents.ParentStudentLink", b =>
+                {
+                    b.Property<Guid>("ParentAccountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ParentAccountId");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("StudentId");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("ParentAccountId", "StudentId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("ParentStudentLinks", (string)null);
+                });
+
             modelBuilder.Entity("Tutoring.Domain.StudentInvitations.StudentInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1174,6 +1231,58 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                         .HasForeignKey("Tutoring.Domain.Lessons.LessonWhiteboard", "LessonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Tutoring.Domain.Parents.ParentInvitation", b =>
+                {
+                    b.HasOne("Tutoring.Domain.Identity.UserAccount", "ParentAccount")
+                        .WithMany()
+                        .HasForeignKey("ParentAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("Tutoring.Domain.Common.EmailAddress", "Recipient", b1 =>
+                        {
+                            b1.Property<Guid>("ParentInvitationId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasMaxLength(320)
+                                .HasColumnType("nvarchar(320)")
+                                .HasColumnName("RecipientEmail");
+
+                            b1.HasKey("ParentInvitationId");
+
+                            b1.ToTable("ParentInvitations");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ParentInvitationId");
+                        });
+
+                    b.Navigation("ParentAccount");
+
+                    b.Navigation("Recipient")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tutoring.Domain.Parents.ParentStudentLink", b =>
+                {
+                    b.HasOne("Tutoring.Domain.Identity.UserAccount", "ParentAccount")
+                        .WithMany()
+                        .HasForeignKey("ParentAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Tutoring.Domain.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ParentAccount");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("Tutoring.Domain.StudentInvitations.StudentInvitation", b =>

@@ -1,4 +1,5 @@
 using MediatR;
+using Tutoring.Api.Features.Parents.Common;
 using Microsoft.EntityFrameworkCore;
 using Tutoring.Api.Features.Students.Exceptions;
 using Tutoring.Domain.Billing;
@@ -13,9 +14,16 @@ public sealed class GetStudentChargesHandler(TutoringDbContext db)
     public async Task<IReadOnlyList<StudentChargeResponse>> Handle(
         GetStudentChargesQuery request, CancellationToken cancellationToken)
     {
+        var studentAccountId = request.AccountId;
+        if (request.StudentId.HasValue)
+        {
+            studentAccountId = await ParentStudentAccess.GetStudentAccountIdAsync(
+                db, request.AccountId, request.StudentId.Value, cancellationToken);
+        }
+
         var agreementId = new TutoringAgreementId(request.AgreementId);
         if (!await db.TutoringAgreements.AsNoTracking().AnyAsync(agreement =>
-            agreement.Id == agreementId && agreement.Student.UserAccountId == request.AccountId, cancellationToken))
+            agreement.Id == agreementId && agreement.Student.UserAccountId == studentAccountId, cancellationToken))
         {
             throw new StudentAgreementNotFoundException();
         }

@@ -22,6 +22,8 @@ public sealed class RegisterWithGoogleTests(IntegrationTestFixture fixture) : In
     [Theory]
     [InlineData("Tutor", false)]
     [InlineData("Student", true)]
+    [InlineData("Parent", false)]
+    [InlineData("Parent", true)]
     public async Task Register_VerifiedGoogleEmail_CreatesAccountAndSession(string role, bool useNativeSession)
     {
         await SeedContinuationAsync();
