@@ -2,7 +2,7 @@
 skinparam backgroundColor white
 title Parent reads a linked student's data (US-075)
 actor Parent
-participant "Parent student screen" as Ui
+participant "Parent dashboard" as Ui
 participant "Existing read API / handlers" as Api
 database "SQL Server" as Db
 participant "File storage" as Storage
@@ -30,6 +30,6 @@ else Active connection
 end
 note over Ui, Api
 No cancellation, uploads, edits or payment mutations.
-Student/connection changes discard previous screen state.
+Switching students discards previous inline details.
 end note
 @enduml
