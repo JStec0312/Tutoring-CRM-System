@@ -2,6 +2,8 @@
 
 > As a tutor, I want to add a student manually or by invitation so that I can start working with them in the system.
 
+Related follow-up: [#201 — show received invitations in the student portal](https://github.com/JStec0312/Tutoring-CRM-System/issues/201). Parent connections are covered by [US-075 / #213](../us_075/README.md).
+
 ## Scope
 
 A tutor can start cooperation in either of two ways:
@@ -15,9 +17,13 @@ Student invitations are delivered asynchronously. Creating an invitation persist
 
 Only the newest invitation for a given Tutor+Recipient pair remains available. When the tutor sends another invitation to the same email address, previous invitations in `Created` or `Sent` status are preserved for history but marked as `Expired`.
 
+Students also see pending tutor and parent invitations in their overview and Notifications screen. The inbox requires the invited Student account and offers an explicit review/accept flow, without opening email. Email links continue to work. Parent acceptance creates a parent connection rather than a tutoring agreement.
+
 ## FILES
 
 - Implementation: [AddStudentManually](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Tutors/AddStudentManually/), [InviteStudent](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Tutors/InviteStudent/), [AcceptStudentInvitation](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Students/AcceptStudentInvitation/)
+- Received invitations: [GetReceivedInvitations](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Students/GetReceivedInvitations/), [AcceptReceivedInvitation](../../../../../TutoringManagementSystem/Tutoring.Api/Features/Students/AcceptReceivedInvitation/)
+- Inbox tests: [ReceivedInvitationTests](../../../../../TutoringManagementSystem/Tutoring.IntegrationTests/Features/Students/ReceivedInvitations/ReceivedInvitationTests.cs)
 - Messaging contract: `Tutoring.Infrastructure/Messaging/Contracts/StudentInvitationCreatedIntegrationEvent.cs`
 - Email handler: `Tutoring.Infrastructure/Mailing/Handlers/StudentInvitationCreatedEmailHandler.cs`
 - Email template: `Tutoring.Infrastructure/Mailing/Templates/StudentInvitationEmailTemplate.cs`
@@ -31,6 +37,20 @@ Only the newest invitation for a given Tutor+Recipient pair remains available. W
 | POST | `/api/tutors/me/student-invitations` | `Tutor` role | Requires the recipient email to belong to an existing, registered `Student` (`404 Students.NotFound` otherwise); expires previous active invitations for the same Tutor+Recipient, creates a new `StudentInvitation`, schedules delivery through the Outbox pipeline, and returns an invitation link with `200 OK`. |
 | GET | `/api/tutors/me/student-invitations` | `Tutor` role | Lists the tutor's unexpired `Created` and `Sent` invitations, most recent first. Each entry includes `invitationId`, `email`, `subject`, and `validUntilUtc`. |
 | POST | `/api/student-invitations/{token}/accept` | `Student` role | Accepts an available invitation for the authenticated student, creates a `TutoringAgreement`, returns `200 OK`. |
+| GET | `/api/students/me/invitations` | `Student` role | Pending Tutor and Parent invitations for the signed-in student's email, newest first; returns `200 OK`, `Cache-Control: no-store`. |
+| POST | `/api/students/me/invitations/{invitationId}/accept` | `Student` role, invited email | Body `{ type: "Tutor" }` or `{ type: "Parent" }`; reuses the existing acceptance handler and returns `204 No Content`. |
+
+### Received invitation inbox (#201)
+
+`GetReceivedInvitationsHandler` resolves the current Student from the JWT account ID and reads the recipient email from the account. The query requires an active student profile and account. It combines matching Tutor and Parent invitations in `Created` or `Sent` status whose expiry is later than UTC `TimeProvider.GetUtcNow()`. Accepted, rejected, replaced and expired invitations are excluded, as are invitations from inactive senders and those whose connection/agreement already exists.
+
+Each entry contains `invitationId`, `type` (`Tutor` or `Parent`), `senderName`, optional `title` and `subject`, `createdAtUtc` and `validUntilUtc`. The list contains no tokens, hashes, recipient emails or outbox payloads. An empty inbox is `[]`. Another student's invitations are never returned; a missing active Student profile returns `404 Students.NotFound`. Missing authentication returns `401`; other roles receive `403`.
+
+`AcceptReceivedInvitationController` dispatches a separate command after validating `type`. Its handler selects the existing Tutor or Parent acceptance command using the record ID. The acceptance handlers recheck recipient identity, expiry, status and duplicate connections; the identifier alone grants no permission. A wrong recipient gets the existing `403` error, an unknown record gets `404`, and an unavailable/reused invitation gets `409`. Invalid types return `400`.
+
+Tutor acceptance now conditionally claims the invitation and saves the agreement in one transaction. Parent acceptance retains its existing atomic claim/link transaction. Concurrent acceptance creates one result and returns a conflict to the other request. Both token links and the inbox share these rules; inbox acceptance does not retrieve the raw token.
+
+The client reuses one `ReceivedInvitations` component on the student overview and Notifications page. It loads on focus and supports refresh, loading, empty and retry states. Review shows the sender and type; Parent review explains the resulting read access. Confirmation prevents duplicate submissions, keeps the invitation on errors and refreshes the inbox plus the overview on success. Both routes remount on session generation changes so the next account cannot retain the previous inbox or confirmation state.
 
 ### Pending invitation response
 
@@ -86,7 +106,7 @@ The [pending invitation query](../../../../../TutoringManagementSystem/Tutoring.
 
 - The handler resolves the caller's `Student` profile (`404 Students.NotFound` if missing), verifies that the caller's email matches the invitation `Recipient` (`403 StudentInvitations.RecipientMismatch`), and rejects the request (`409 Students.AlreadyAssigned`) if an active `TutoringAgreement` for that Tutor+Student pair already exists.
 
-- On successful acceptance, a `TutoringAgreement` is created using the invitation's `Title`, `Subject`, and `HourlyRate`, with `Status = Active`, and the invitation is marked `Accepted`.
+- Acceptance claims the available invitation with a conditional status update in the same transaction as the agreement save; a concurrent claim returns `409 StudentInvitations.Unavailable`. On successful acceptance, a `TutoringAgreement` is created using the invitation's `Title`, `Subject`, and `HourlyRate`, with `Status = Active`, and the invitation is marked `Accepted`.
 
 - `HourlyRate` is optional on both the invitation and the resulting agreement.
 
@@ -103,6 +123,10 @@ The [pending invitation query](../../../../../TutoringManagementSystem/Tutoring.
 ![List pending invitations sequence](diagrams/get_pending_student_invitations.svg)
 
 [Pending invitations PlantUML source](diagrams/get_pending_student_invitations.puml)
+
+![Received invitations and acceptance](diagrams/received_invitations.svg)
+
+[Received invitations PlantUML source](diagrams/received_invitations.puml)
 
 ## Tests
 
@@ -130,3 +154,13 @@ The [pending invitation query](../../../../../TutoringManagementSystem/Tutoring.
 Integration tests run with messaging hosted services disabled, so they verify creation of the pending Outbox message rather than actual RabbitMQ and SMTP delivery.
 
 `Tutoring.IntegrationTests.Features.Students.AcceptStudentInvitation.AcceptStudentInvitationTests` covers role and authorization checks, successful acceptance creating a matching `TutoringAgreement` and marking the invitation `Accepted`, optional `HourlyRate`, unknown/expired/already-accepted/rejected invitations, recipient email mismatch, missing `Student` profile, and existing active agreement conflict.
+
+`ReceivedInvitationTests` covers recipient isolation, both sender types, omission of credentials, inactive/used/expired/replaced invitations, acceptance by ID, wrong recipients, missing IDs, replay, concurrent acceptance, role checks and invalid request types. Existing `AcceptStudentInvitationTests` and `ParentConnectionTests` cover the reused token flows. Client inbox tests cover display, separate confirmation, both acceptance types, cancellation of review, conflicts, duplicate submission, refresh, empty and retry states.
+
+Validation: all 39 selected API integration cases passed, including the inbox and both existing token acceptance suites. All 49 selected client cases passed together, including the 8 inbox cases and existing student/parent flows. TypeScript and lint checks passed. The PlantUML source was rendered and its diagram visually inspected. The inbox adds no database migration. Tests do not exercise live SMTP delivery or a native device.
+
+Run the inbox API suite from `TutoringManagementSystem` with Docker access:
+
+```powershell
+dotnet test Tutoring.IntegrationTests/Tutoring.IntegrationTests.csproj --no-restore -m:1 -p:OutputPath=bin/StudentInboxTests/ --filter 'FullyQualifiedName~ReceivedInvitationTests|FullyQualifiedName~AcceptStudentInvitationTests|FullyQualifiedName~ParentConnectionTests'
+```

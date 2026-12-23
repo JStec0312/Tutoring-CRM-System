@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor white
+title Student invitation inbox (US-006 / issue 201)
+actor Student
+participant "Overview / Notifications" as Ui
+participant "Received invitations API" as Api
+participant "Existing acceptance handler" as Handler
+database "SQL Server" as Db
+Student -> Ui: Open portal or Notifications
+Ui -> Api: GET /api/students/me/invitations
+Api -> Db: Resolve signed-in student email\nRead available Tutor + Parent invitations
+Api --> Ui: Sender, type, optional subject, expiry\nNo invitation credentials
+Student -> Ui: Review invitation
+Ui --> Student: Sender and connection scope
+Student -> Ui: Confirm acceptance
+Ui -> Api: POST /invitations/{id}/accept\n{ type: Tutor or Parent }
+Api -> Handler: Existing command with record ID
+Handler -> Db: Check recipient, availability and duplicates
+alt Available invitation for this student
+  group One transaction
+    Handler -> Db: Conditionally claim invitation
+    Handler -> Db: Create agreement (Tutor)\nor parent connection (Parent)
+  end
+  Handler --> Api: Success
+  Api --> Ui: 204 No Content
+  Ui -> Api: Reload inbox
+else Wrong recipient, unavailable or missing
+  Handler --> Api: 403 / 409 / 404
+  Api --> Ui: Error, keep review available
+end
+@enduml

@@ -135,3 +135,9 @@ Read-view checks (from the respective repository):
 dotnet test Tutoring.IntegrationTests/Tutoring.IntegrationTests.csproj --no-restore -m:1 -p:OutputPath=bin/ParentReadTests/ --filter 'FullyQualifiedName~ParentStudentReadTests|FullyQualifiedName~StudentWorkspaceTests|FullyQualifiedName~DownloadLearningMaterialTests'
 npx vitest run tests/features/parent tests/features/student/student-api.test.ts tests/features/student/student-flows.test.tsx
 ```
+
+## Student invitation inbox follow-up (#201)
+
+The student overview and Notifications now list pending invitations from parents and tutors. `GET /api/students/me/invitations` is recipient-scoped and excludes credentials. `POST /api/students/me/invitations/{invitationId}/accept` accepts `{ type: "Parent" }` for a parent invitation and reuses `AcceptParentInvitationHandler`, including recipient, expiry, status and atomic one-use checks. Parent email links remain supported.
+
+The inbox follow-up is tracked by [#201](https://github.com/JStec0312/Tutoring-CRM-System/issues/201) and documented with its API, implementation, tests and diagram in [US-006](../us_006/README.md#received-invitation-inbox-201). It introduces no additional migration.

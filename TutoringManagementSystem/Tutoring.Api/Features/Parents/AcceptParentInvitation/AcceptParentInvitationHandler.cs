@@ -17,7 +17,7 @@ public sealed class AcceptParentInvitationHandler(TutoringDbContext db, TimeProv
     {
         var now = timeProvider.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var invitation = await ParentInvitationAccess.LoadAsync(db, request.StudentAccountId, request.Token, now, cancellationToken);
+        var invitation = await ParentInvitationAccess.LoadAsync(db, request.StudentAccountId, request.Token, now, cancellationToken, request.InvitationId);
         var student = await db.Students.AsNoTracking().SingleOrDefaultAsync(x =>
             x.UserAccountId == request.StudentAccountId && x.Status == StudentStatus.Active, cancellationToken);
         if (student is null)

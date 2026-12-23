@@ -7,5 +7,6 @@ namespace Tutoring.Api.Features.Students.AcceptStudentInvitation;
 public sealed record AcceptStudentInvitationCommand(
     UserAccountId UserAccountId,
     string Token,
-    RequestMetadata RequestMetadata)
+    RequestMetadata RequestMetadata,
+    Guid? InvitationId = null)
     : IRequest<AcceptStudentInvitationResponse>;

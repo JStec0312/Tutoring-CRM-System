@@ -12,11 +12,20 @@ namespace Tutoring.Api.Features.Parents.AcceptParentInvitation;
 internal static class ParentInvitationAccess
 {
     public static async Task<ParentInvitation> LoadAsync(TutoringDbContext db, UserAccountId accountId,
-        string token, DateTimeOffset now, CancellationToken cancellationToken)
+        string token, DateTimeOffset now, CancellationToken cancellationToken, Guid? invitationId = null)
     {
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-        var invitation = await db.ParentInvitations.AsNoTracking().Include(x => x.ParentAccount)
-            .SingleOrDefaultAsync(x => x.TokenHash == hash, cancellationToken);
+        var invitations = db.ParentInvitations.AsNoTracking().Include(invitation => invitation.ParentAccount).AsQueryable();
+        if (invitationId.HasValue)
+        {
+            var id = new ParentInvitationId(invitationId.Value);
+            invitations = invitations.Where(invitation => invitation.Id == id);
+        }
+        else
+        {
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+            invitations = invitations.Where(invitation => invitation.TokenHash == hash);
+        }
+        var invitation = await invitations.SingleOrDefaultAsync(cancellationToken);
         if (invitation is null)
         {
             throw new ParentInvitationNotFoundException();

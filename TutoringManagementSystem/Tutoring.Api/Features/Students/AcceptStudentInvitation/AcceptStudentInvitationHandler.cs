@@ -25,16 +25,19 @@ public sealed class AcceptStudentInvitationHandler(
         AcceptStudentInvitationCommand request,
         CancellationToken cancellationToken)
     {
-        var tokenHash = Convert.ToHexString(
-            SHA256.HashData(
-                Encoding.UTF8.GetBytes(
-                    request.Token)));
-
-        var invitation = await dbContext.StudentInvitations
-            .SingleOrDefaultAsync(
-                invitation =>
-                    invitation.TokenHash == tokenHash,
-                cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var invitations = dbContext.StudentInvitations.AsNoTracking().AsQueryable();
+        if (request.InvitationId.HasValue)
+        {
+            var id = new StudentInvitationId(request.InvitationId.Value);
+            invitations = invitations.Where(invitation => invitation.Id == id);
+        }
+        else
+        {
+            var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token)));
+            invitations = invitations.Where(invitation => invitation.TokenHash == tokenHash);
+        }
+        var invitation = await invitations.SingleOrDefaultAsync(cancellationToken);
 
         if (invitation is null)
         {
@@ -127,13 +130,21 @@ public sealed class AcceptStudentInvitationHandler(
             agreementTitle,
             now);
 
+        var claimed = await dbContext.StudentInvitations.Where(current => current.Id == invitation.Id &&
+            current.ValidUntilUtc > now && (current.Status == InvitationStatus.Created || current.Status == InvitationStatus.Sent))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(current => current.Status, InvitationStatus.Accepted), cancellationToken);
+        if (claimed != 1)
+        {
+            throw new StudentInvitationUnavailableException();
+        }
+
         dbContext.TutoringAgreements.Add(
             agreement);
 
-        invitation.Accept();
-
         await dbContext.SaveChangesAsync(
             cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         logger.LogInformation("Student invitation accepted. InvitationId: {InvitationId}, AgreementId: {AgreementId}, TutorId: {TutorId}, StudentId: {StudentId}, TraceId: {TraceId}",
             invitation.Id.Value,
