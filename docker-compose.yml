@@ -14,7 +14,6 @@ services:
 
     volumes:
       - sqlserver-data:/var/opt/mssql
-      - ./.secrets:/var/opt/mssql/tde-backup:ro
       - sql-audit-data:/var/opt/mssql/audit
 
     healthcheck:
@@ -45,7 +44,6 @@ services:
 
     volumes:
       - ./database/security:/scripts:ro
-      - ./.secrets:/run/tde:ro
       - sql-audit-data:/audit-volume
 
     entrypoint: ["/bin/bash", "/scripts/init.sh"]

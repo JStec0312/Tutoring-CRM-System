@@ -10,21 +10,21 @@ The API uses `tutoring_app`; EF Core migrations run separately as `tutoring_migr
 | `tutoring_migrations` via `tutoring_schema_migrations` | `TutoringDb`, schemas `dbo` and `messaging` | `CREATE TABLE` in the database; `ALTER`, `REFERENCES` and CRUD in these schemas |
 | `sa` | Instance provisioning and SQL health check | Used by the administrative initialization container and database health check; never passed to the API or migration service |
 
-[init.sh](../../database/security/init.sh) first runs the existing TDE/audit initialization, then [least-privilege.sql](../../database/security/least-privilege.sql). The latter creates or updates login passwords, maps users and grants custom roles. It precreates the `messaging` schema and EF's standard migration history table so permissions can be set before the first migration. Existing migration history is preserved. Unexpected server roles, database roles, direct user grants or ownership stop initialization for manual review.
+[init.sh](../../database/security/init.sh) first creates the database if needed and configures SQL Audit, then runs [least-privilege.sql](../../database/security/least-privilege.sql). The latter creates or updates login passwords, maps users and grants custom roles. It precreates the `messaging` schema and EF's standard migration history table so permissions can be set before the first migration. Existing migration history is preserved. Unexpected server roles, database roles, direct user grants or ownership stop initialization for manual review.
 
 Runtime grants apply to future tables in these two schemas as well. Adding another schema or migration operations such as creating views/procedures requires a deliberate permission update. The migration account has broad schema-changing power inside these schemas and must remain a deployment credential.
 
 The `full` Compose profile starts services in this order:
 
 1. SQL Server becomes healthy.
-2. `sql-security-init` configures TDE, audit and database identities.
+2. `sql-security-init` creates the database if needed and configures audit and database identities.
 3. `api` starts with its runtime credential. Migrations are excluded from the `full` profile and run only when explicitly requested.
 
 The [entry point](../../TutoringManagementSystem/Tutoring.Api/Program.cs) handles `--migrate` before registering HTTP/authentication/messaging services. Normal API startup, including Development, never runs migrations. The API depends on security initialization, not on the migration service. Compose gives each process only its own database credential. Local environment files are excluded from the image build context.
 
 ## Local setup
 
-Keep the existing TDE secret files described in [TDE](tde.md). Add distinct `TUTORING_APP_PASSWORD` and `TUTORING_MIGRATIONS_PASSWORD` values alongside `MSSQL_SA_PASSWORD` in the local Compose `.env`. Use random passwords of 16–128 characters satisfying SQL Server password policy. Double quotes, line breaks and `$(` are rejected by the initializer; quote literal dollar signs correctly in the local Compose environment file. See [.env.example](../../.env.example).
+Add distinct `TUTORING_APP_PASSWORD` and `TUTORING_MIGRATIONS_PASSWORD` values alongside `MSSQL_SA_PASSWORD` in the local Compose `.env`. Use random passwords of 16–128 characters satisfying SQL Server password policy. Double quotes, line breaks and `$(` are rejected by the initializer; quote literal dollar signs correctly in the local Compose environment file. See [.env.example](../../.env.example). No TDE certificate or key files are required for initialization. See the [backup scope and budget decision](backups.md).
 
 For an API running on the host, update its `ConnectionStrings__DefaultConnection` to use `tutoring_app`, the matching password, and `127.0.0.1,1433`. Never give that process the migration connection string. Keep deployment credentials out of the host API's environment file.
 

@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check deployment scripts
         run: |
-          for script in deployment/dev/*.sh; do
+          for script in deployment/dev/*.sh deployment/backups/*.sh; do
             bash -n "$script"
           done
           docker compose --profile tools --env-file deployment/dev/tests/compose.env.example -f deployment/dev/compose.yaml config --quiet
