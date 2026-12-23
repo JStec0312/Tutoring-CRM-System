@@ -14,6 +14,8 @@ The backend uses Vertical Slice Architecture, MediatR, and EF Core. Use cases li
 
 Production references flow as `Tutoring.Api -> Tutoring.Infrastructure -> Tutoring.Domain`. The Domain project has no dependency on API or Infrastructure.
 
+Account closure and participant anonymization are described in [Account deletion](account_deletion.md).
+
 ## Request and messaging flow
 
 Controllers keep HTTP concerns at the edge and send commands through MediatR. Handlers orchestrate use cases and access `TutoringDbContext` directly; read-only queries use `AsNoTracking()` where appropriate. EF mappings and migrations remain in Infrastructure.

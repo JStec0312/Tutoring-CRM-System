@@ -5,6 +5,36 @@ namespace Tutoring.UnitTest.Identity;
 
 public class UserAccountTest
 {
+    [Fact]
+    public void Delete_RemovesCredentialsAndCannotBeReactivated()
+    {
+        var account = CreateUserAccount();
+        account.Activate();
+        var accountId = account.Id;
+        account.Delete();
+        var anonymousEmail = account.Email;
+        account.Delete();
+        account.Activate();
+
+        Assert.Equal(accountId, account.Id);
+        Assert.Equal(anonymousEmail, account.Email);
+        Assert.Equal($"deleted-{account.Id.Value:N}@deleted.invalid", account.Email.Value);
+        Assert.Equal("Deleted user", account.Profile.UserName);
+        Assert.Null(account.PasswordHash);
+        Assert.Equal(AccountStatus.Deleted, account.Status);
+        Assert.False(account.IsActive);
+    }
+
+    [Fact]
+    public void Delete_UsesDifferentAnonymousEmailsForDifferentAccounts()
+    {
+        var first = CreateUserAccount();
+        var second = CreateUserAccount();
+        first.Delete();
+        second.Delete();
+        Assert.NotEqual(first.Email, second.Email);
+    }
+
     private static readonly DateTimeOffset CreatedAtUtc = new(2026, 8, 21, 18, 0, 0, TimeSpan.Zero);
 
     private static UserAccount CreateUserAccount()

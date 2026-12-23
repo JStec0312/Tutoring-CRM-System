@@ -5,15 +5,40 @@ using Tutoring.Api.Features.Common.Http;
 using Tutoring.Api.Features.Lessons.Exceptions;
 using Tutoring.Api.Features.LiveLessons.WhiteBoard.JoinLessonWhiteboard;
 using Tutoring.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+using Tutoring.Infrastructure.Persistence;
 
 namespace Tutoring.Api.Features.LiveLessons.Whiteboard;
 
 [Authorize(Roles = nameof(UserRole.Tutor) + "," + nameof(UserRole.Student))]
-public sealed class LessonWhiteboardHub(ISender sender) : Hub
+public sealed class LessonWhiteboardHub(
+    ISender sender, WhiteboardConnections connections, TutoringDbContext db) : Hub
 {
     public const string Route = "/api/hubs/lesson-whiteboard";
 
     private const string JoinedLessonKey = "LessonId";
+
+    public override async Task OnConnectedAsync()
+    {
+        if (!Guid.TryParse(Context.User?.FindFirst("sub")?.Value, out var accountId))
+        {
+            Context.Abort();
+            return;
+        }
+
+        // Register before checking status: deletion can race with the handshake.
+        connections.Add(accountId, Context);
+        var active = await db.UserAccounts.AsNoTracking().AnyAsync(
+            account => account.Id == new UserAccountId(accountId) && account.Status == AccountStatus.Active,
+            Context.ConnectionAborted);
+        if (!active)
+        {
+            Context.Abort();
+            return;
+        }
+
+        await base.OnConnectedAsync();
+    }
 
     public async Task<JoinLessonWhiteboardResponse> JoinLesson(
         Guid lessonId)
@@ -79,6 +104,7 @@ public sealed class LessonWhiteboardHub(ISender sender) : Hub
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        connections.Remove(Context.ConnectionId);
         try
         {
             if (Context.Items.TryGetValue(JoinedLessonKey, out var joined) && joined is Guid lessonId)

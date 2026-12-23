@@ -71,4 +71,12 @@ public sealed class UserAccount
     {
         PasswordHash = passwordHash;
     }
+
+    public void Delete()
+    {
+        Email = new EmailAddress($"deleted-{Id.Value:N}@deleted.invalid");
+        Profile = new PersonalProfile("Deleted user");
+        PasswordHash = null;
+        Status = AccountStatus.Deleted;
+    }
 }

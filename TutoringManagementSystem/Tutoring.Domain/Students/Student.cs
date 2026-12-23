@@ -40,4 +40,10 @@ public sealed class Student
         Status = StudentStatus.Active;
         CreatedAtUtc = createdAtUtc;
     }
+
+    public void Anonymize()
+    {
+        DisplayName = new StudentDisplayName("Deleted user");
+        Status = StudentStatus.Archived;
+    }
 }

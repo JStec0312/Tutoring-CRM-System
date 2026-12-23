@@ -8,6 +8,9 @@ using Tutoring.Api.Features.LiveLessons.Whiteboard;
 using Tutoring.Infrastructure.Authentication.Jwt;
 using Tutoring.Infrastructure.Authentication.Passwords;
 using Tutoring.Infrastructure.Authentication.RefreshTokens;
+using Microsoft.EntityFrameworkCore;
+using Tutoring.Domain.Identity;
+using Tutoring.Infrastructure.Persistence;
 
 namespace Tutoring.Api.Configuration;
 
@@ -61,6 +64,23 @@ public static class AuthenticationExtensions
                 // For the whiteboard hub, the token is passed in the query string.
                 options.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = async context =>
+                    {
+                        if (!Guid.TryParse(context.Principal?.FindFirst("sub")?.Value, out var accountId))
+                        {
+                            context.Fail("Invalid account.");
+                            return;
+                        }
+
+                        var db = context.HttpContext.RequestServices.GetRequiredService<TutoringDbContext>();
+                        var active = await db.UserAccounts.AsNoTracking().AnyAsync(
+                            account => account.Id == new UserAccountId(accountId) && account.Status == AccountStatus.Active,
+                            context.HttpContext.RequestAborted);
+                        if (!active)
+                        {
+                            context.Fail("The account is no longer active.");
+                        }
+                    },
                     OnMessageReceived = context =>
                     {
                         var accessToken = context.Request.Query["access_token"].ToString();

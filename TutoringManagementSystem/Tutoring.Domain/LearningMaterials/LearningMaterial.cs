@@ -58,4 +58,9 @@ public sealed class LearningMaterial
         if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 200)
             throw new InvalidLearningMaterialException("The title must contain between 1 and 200 characters.");
     }
+
+    public void Delete()
+    {
+        Status = MaterialStatus.Deleted;
+    }
 }

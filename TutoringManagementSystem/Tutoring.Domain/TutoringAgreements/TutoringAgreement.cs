@@ -88,4 +88,13 @@ public sealed class TutoringAgreement
     }
 
     public bool HasHourlyRate => HourlyRate is not null;
+
+    public void End(bool removePrivateNotes)
+    {
+        Status = AgreementStatus.Ended;
+        if (removePrivateNotes)
+        {
+            PrivateNotes = null;
+        }
+    }
 }

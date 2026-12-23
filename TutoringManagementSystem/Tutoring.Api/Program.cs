@@ -60,6 +60,8 @@ if (isLocal)
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpClient<ILiveKitRoomReader, LiveKitRoomReader>(client =>
     client.Timeout = TimeSpan.FromSeconds(4));
+builder.Services.AddHttpClient<ILiveKitParticipantRemover, LiveKitParticipantRemover>(client =>
+    client.Timeout = TimeSpan.FromSeconds(4));
 
 if (!builder.Environment.IsEnvironment("IntegrationTests"))
 {
@@ -74,6 +76,7 @@ builder.Services.AddMediatR(config =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<WhiteboardConnections>();
 
 var metricsEnabled = builder.Configuration.GetValue<bool>("Metrics:Enabled");
 if (metricsEnabled)

@@ -6,6 +6,8 @@ using Microsoft.Extensions.Options;
 using Tutoring.Infrastructure.FileStorage;
 using Tutoring.Infrastructure.Messaging.Contracts;
 using Tutoring.Infrastructure.Persistence;
+using Tutoring.Infrastructure.LiveKit;
+using Tutoring.Domain.Identity;
 
 namespace Tutoring.Infrastructure.Messaging.Outbox;
 
@@ -53,6 +55,11 @@ public sealed class OutboxProcessor(
                 {
                     var storage = scope.ServiceProvider.GetRequiredService<IFileStorage>();
                     await LearningMaterialCleanup.RemoveAsync(dbContext, storage, message.Payload, cancellationToken);
+                }
+                else if (message.Type == AccountVideoDisconnect.MessageType)
+                {
+                    var remover = scope.ServiceProvider.GetRequiredService<ILiveKitParticipantRemover>();
+                    await remover.RemoveAccountAsync(new UserAccountId(Guid.Parse(message.Payload)), cancellationToken);
                 }
                 else
                 {

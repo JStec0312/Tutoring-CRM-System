@@ -22,4 +22,9 @@ public sealed class Tutor
         Status = TutorStatus.Active;
         CreatedAtUtc = createdAtUtc;
     }
+
+    public void Deactivate()
+    {
+        Status = TutorStatus.Inactive;
+    }
 }

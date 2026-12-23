@@ -147,8 +147,14 @@ public sealed class GetLessonWhiteboardTests(IntegrationTestFixture fixture)
         var context = await CreateContextAsync(LessonStatus.InProgress);
         var accountId = new UserAccountId(Guid.Parse(new JsonWebToken(context.TutorToken).Subject));
         var account = await ExecuteDbAsync(db => db.UserAccounts.AsNoTracking().SingleAsync(user => user.Id == accountId));
-        var administrator = new UserAccount(account.Email, account.PasswordHash, account.Profile, Now);
+        var administrator = new UserAccount(new Tutoring.Domain.Common.EmailAddress("administrator@test.pl"), account.PasswordHash, account.Profile, Now);
         administrator.AssignRole(UserRole.Administrator);
+        administrator.Activate();
+        await ExecuteDbAsync(async db =>
+        {
+            db.UserAccounts.Add(administrator);
+            await db.SaveChangesAsync();
+        });
         using var scope = Fixture.Services.CreateScope();
         var token = scope.ServiceProvider.GetRequiredService<IJwtTokenGenerator>().Generate(administrator);
 
