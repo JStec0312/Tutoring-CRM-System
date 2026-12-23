@@ -1,4 +1,18 @@
 services:
+  loki:
+    image: grafana/loki:3.7.0
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+    mem_limit: 512m
+    cpus: 0.5
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
   alloy:
     image: grafana/alloy:v1.14.0
     restart: unless-stopped
@@ -24,6 +38,8 @@ services:
         max-size: "10m"
         max-file: "3"
   grafana:
+    volumes:
+      - ./loki/grafana-datasource.yaml:/etc/grafana/provisioning/datasources/loki.yaml:ro
     ports:
       - "127.0.0.1:3000:3000"
   prometheus:
@@ -58,3 +74,4 @@ networks:
 
 volumes:
   alloy_data:
+  loki_data:

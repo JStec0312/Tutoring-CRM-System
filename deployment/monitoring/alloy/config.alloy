@@ -12,7 +12,7 @@ discovery.docker "application" {
 discovery.relabel "application" {
   targets = discovery.docker.application.targets
 
-  // Never collect Alloy's own output: echoing it would create a loop.
+  // Keep the collector's own diagnostics outside application logs.
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
     regex         = "alloy"
@@ -35,8 +35,11 @@ loki.source.docker "application" {
   targets          = discovery.relabel.application.output
   labels           = {}
   refresh_interval = "5s"
-  forward_to       = [loki.echo.local.receiver]
+  forward_to       = [loki.write.local.receiver]
 }
 
-// Temporary local output until a log store (Loki) is added.
-loki.echo "local" {}
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
