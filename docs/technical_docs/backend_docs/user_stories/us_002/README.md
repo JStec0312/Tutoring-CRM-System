@@ -8,6 +8,8 @@ An active user logs in with email/password and receives a JWT access token plus 
 
 Native clients use the JSON endpoints below and store refresh tokens in the device secure store. The web and native transports use the same password login handler and token-family rules.
 
+For email/password students under 16, parental consent activates the account and is sufficient for password login; no student email confirmation is required. Students aged 16 or older retain the standard confirmation flow. Registration and consent do not issue a session themselves. See [US-001](../us_001/README.md).
+
 Google sign-in uses the same CRM session issuance after verifying the Google identity. Its endpoints and account flows are documented in [US-073](../us_073/README.md).
 
 ## FILES

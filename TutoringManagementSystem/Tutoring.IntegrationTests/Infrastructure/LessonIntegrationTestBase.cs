@@ -39,6 +39,7 @@ public abstract class LessonIntegrationTestBase(IntegrationTestFixture fixture) 
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = userName,
                 Password

@@ -26,6 +26,9 @@ public static class InfrastructureServiceCollectionExtensions
         IConfiguration configuration)
     {
         services.AddSingleton(TimeProvider.System);
+        services.Configure<Tutoring.Infrastructure.Authentication.ParentalConsent.ParentalConsentOptions>(
+            configuration.GetSection("ParentalConsent"));
+        services.AddSingleton<IEmailEventHandler, ParentalConsentRequestedEmailHandler>();
 
         services.Configure<RabbitMqOptions>(
             configuration.GetSection(RabbitMqOptions.SectionName));

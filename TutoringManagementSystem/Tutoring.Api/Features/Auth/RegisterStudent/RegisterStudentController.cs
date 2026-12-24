@@ -23,7 +23,9 @@ public sealed class RegisterStudentController(
             Email: request.Email,
             Password: request.Password,
             UserName: request.UserName,
-            Metadata: metadata
+            Metadata: metadata,
+            Is16OrOlder: request.Is16OrOlder,
+            ParentEmail: request.ParentEmail
         );
 
         var response = await sender.Send(

@@ -7,6 +7,7 @@ using Tutoring.Api.Features.Auth.Exceptions;
 using Tutoring.Domain.Students;
 using Tutoring.Infrastructure.Authentication.EmailVerification;
 using Tutoring.Infrastructure.Authentication.Passwords;
+using Tutoring.Infrastructure.Authentication.ParentalConsent;
 using Tutoring.Infrastructure.Messaging.Contracts;
 using Tutoring.Infrastructure.Mailing;
 using System.Text.Json;
@@ -62,10 +63,7 @@ public sealed class RegisterStudentHandler(
             createdAtUtc: createdAtUtc);
 
         userAccount.AssignRole(UserRole.Student);
-        var emailVerificationToken = emailVerificationTokenGenerator.Generate(
-            userAccount.Id,
-            createdAtUtc);
-
+        userAccount.DeclareStudentAge(request.Is16OrOlder, request.ParentEmail, createdAtUtc);
         var studentDisplayname = new StudentDisplayName(request.UserName);
         var student = new Student(
             userAccountId: userAccount.Id,
@@ -74,9 +72,33 @@ public sealed class RegisterStudentHandler(
 
         dbContext.UserAccounts.Add(userAccount);
         dbContext.Students.Add(student);
+
+        if (userAccount.Is16OrOlder == false)
+        {
+            ParentalConsentRegistration.Create(dbContext, userAccount, createdAtUtc);
+        }
+        else
+        {
+            CreateStudentEmailVerification(userAccount, createdAtUtc);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Registration succeeded. UserId: {UserId}, TraceId: {TraceId}",
+            userAccount.Id.Value,
+            request.Metadata.TraceId);
+
+        return new RegisterStudentResponse(
+            UserId: userAccount.Id.Value,
+            ParentalConsentRequired: userAccount.Is16OrOlder == false);
+    }
+
+    private void CreateStudentEmailVerification(UserAccount userAccount, DateTimeOffset createdAtUtc)
+    {
+        var emailVerificationToken = emailVerificationTokenGenerator.Generate(userAccount.Id, createdAtUtc);
         var registrationEvent = new UserRegisteredIntegrationEvent(
             UserId: userAccount.Id.Value,
-            Email: email.Value,
+            Email: userAccount.Email.Value,
             VerificationToken: emailVerificationToken.Value);
         var outboxMessage = new OutboxMessage
         {
@@ -89,14 +111,5 @@ public sealed class RegisterStudentHandler(
         dbContext.EmailVerificationTokens.Add(emailVerificationToken.Token);
 
         dbContext.OutboxMessages.Add(outboxMessage);
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        logger.LogInformation("Registration succeeded. UserId: {UserId}, TraceId: {TraceId}",
-            userAccount.Id.Value,
-            request.Metadata.TraceId);
-
-        return new RegisterStudentResponse(
-            UserId: userAccount.Id.Value);
     }
 }

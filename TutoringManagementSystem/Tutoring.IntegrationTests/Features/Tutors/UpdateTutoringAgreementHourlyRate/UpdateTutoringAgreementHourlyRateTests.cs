@@ -211,7 +211,7 @@ public sealed class UpdateTutoringAgreementHourlyRateTests(
     private async Task<TestStudent> CreateStudentAsync(string email, string userName)
     {
         var response = await Client.PostAsJsonAsync("/api/auth/register/student",
-            new { Email = email, Username = userName, Password });
+            new { Is16OrOlder = true, Email = email, Username = userName, Password });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         await ConfirmEmailAsync(await GetVerificationTokenAsync(email));
         var session = await LoginAsync(email, Password);

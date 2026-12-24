@@ -167,6 +167,7 @@ public sealed class RequestPasswordResetTests(
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = "student1",
                 Password = "Password123!"

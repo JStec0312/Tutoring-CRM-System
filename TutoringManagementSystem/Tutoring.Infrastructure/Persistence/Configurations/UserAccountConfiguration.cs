@@ -70,6 +70,9 @@ internal sealed class UserAccountConfiguration
             .IsRequired();
 
         builder.Ignore(account => account.Roles);
+        builder.Property(account => account.ParentEmail).HasMaxLength(320);
+        builder.Property(account => account.ParentalConsent).HasConversion<string>().HasMaxLength(30);
+        builder.Property(account => account.ParentalConsentVersion).HasMaxLength(50);
 
         builder.HasMany(account => account.RoleAssignments)
             .WithOne()

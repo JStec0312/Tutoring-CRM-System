@@ -124,7 +124,29 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Id");
 
+                    b.Property<DateTimeOffset?>("AgeDeclaredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool?>("Is16OrOlder")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ParentEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<string>("ParentalConsent")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ParentalConsentVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset?>("ParentalDecisionAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Status")
@@ -756,6 +778,31 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExpiresAtUtc");
 
                     b.ToTable("GoogleSignInContinuations", (string)null);
+                });
+
+            modelBuilder.Entity("Tutoring.Infrastructure.Authentication.ParentalConsent.ParentalConsentRequest", b =>
+                {
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("UserAccountId");
+
+                    b.Property<string>("DecisionTokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("UsedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("UserAccountId");
+
+                    b.HasIndex("DecisionTokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ParentalConsentRequests", (string)null);
                 });
 
             modelBuilder.Entity("Tutoring.Infrastructure.Authentication.Passwords.PasswordResetToken", b =>
@@ -1426,6 +1473,15 @@ namespace Tutoring.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Tutoring.Infrastructure.Authentication.ParentalConsent.ParentalConsentRequest", b =>
+                {
+                    b.HasOne("Tutoring.Domain.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Tutoring.Infrastructure.Authentication.RefreshTokens.RefreshToken", b =>

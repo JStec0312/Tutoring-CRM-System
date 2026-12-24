@@ -22,6 +22,7 @@ public sealed class ConfirmEmailTests(
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = "student1",
                 Password = "Password123!"
@@ -110,6 +111,7 @@ public sealed class ConfirmEmailTests(
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = "student1",
                 Password = "Password123!"
@@ -153,6 +155,7 @@ public sealed class ConfirmEmailTests(
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = "student1",
                 Password = "Password123!"

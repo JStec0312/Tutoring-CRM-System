@@ -559,6 +559,7 @@ public async Task InviteStudent_SameTutorSameEmailTwice_ShouldExpirePreviousInvi
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = userName,
                 Password

@@ -1,5 +1,6 @@
 namespace Tutoring.Api.Features.Auth.RegisterStudent;
 
 public sealed record RegisterStudentResponse(
-    Guid UserId
+    Guid UserId,
+    bool ParentalConsentRequired = false
     );

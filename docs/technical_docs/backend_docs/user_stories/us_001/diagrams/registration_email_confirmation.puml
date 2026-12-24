@@ -1,6 +1,6 @@
 @startuml registration_email_confirmation
 skinparam backgroundColor white
-title Registration and Email Confirmation - UML Sequence Diagram
+title Email Confirmation - Tutors and Students Aged 16 or Older
 
 hide footbox
 
@@ -15,7 +15,7 @@ participant EmailEventDispatcher
 participant SmtpMailer
 participant "SMTP / Mailpit" as Smtp
 
-Client -> Api : POST /api/auth/register/{student|tutor}
+Client -> Api : POST /api/auth/register/{student|tutor}\nStudent: is16OrOlder = true
 Api -> RegistrationHandler : MediatR command
 RegistrationHandler -> Database : Save pending account, verification-token hash,\nrole entity, and outbox event
 Database --> RegistrationHandler : committed

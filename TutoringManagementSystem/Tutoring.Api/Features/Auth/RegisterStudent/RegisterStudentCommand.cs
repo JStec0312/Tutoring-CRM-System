@@ -7,5 +7,7 @@ public sealed record RegisterStudentCommand(
     string Email,
     string Password,
     string UserName,
-    RequestMetadata Metadata
+    RequestMetadata Metadata,
+    bool? Is16OrOlder = null,
+    string? ParentEmail = null
 ) : IRequest<RegisterStudentResponse>;

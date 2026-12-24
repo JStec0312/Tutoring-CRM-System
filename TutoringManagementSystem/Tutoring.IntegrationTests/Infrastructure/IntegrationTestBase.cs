@@ -75,6 +75,7 @@ public abstract class IntegrationTestBase
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = email.Split('@')[0],
                 Password = password

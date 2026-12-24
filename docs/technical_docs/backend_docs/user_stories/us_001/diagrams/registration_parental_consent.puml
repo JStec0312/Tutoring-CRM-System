@@ -1,0 +1,64 @@
+@startuml registration_parental_consent
+skinparam backgroundColor white
+hide footbox
+title Student Under 16 - Parent Verification and Consent
+
+actor Student
+actor Parent
+participant "Tutoring.Api" as Api
+participant RegisterStudentHandler as Registration
+participant GetParentalConsentHandler as ReadConsent
+participant DecideParentalConsentHandler as Decision
+database "SQL Server" as Database
+participant "Outbox / RabbitMQ / SMTP" as Mailing
+
+Student -> Api : POST /api/auth/register/student\nis16OrOlder=false, parentEmail
+Api -> Registration : RegisterStudentCommand
+Registration -> Registration : Validate age declaration and separate parent email
+Registration -> Database : Save pending account, Student, age declaration,\nparent token hash and parental request outbox event
+Database --> Registration : committed together
+Registration --> Api : userId, parentalConsentRequired=true
+Api --> Student : 201 Created (no session)
+note over Student, Registration
+No student email confirmation token or email is created.
+end note
+
+Mailing -> Database : Read parental request outbox event
+Mailing -> Parent : Consent link with 24-hour token
+
+Parent -> Api : GET /api/auth/parental-consent?token=...
+Api -> ReadConsent : GetParentalConsentQuery
+ReadConsent -> Database : Validate unused, unexpired token\nand pending account
+Database --> ReadConsent : student email
+ReadConsent --> Api : studentEmail, consentText, consentVersion
+Api --> Parent : 200 OK, Cache-Control: no-store
+note over Parent, ReadConsent
+Read only: opening the link records no consent.
+Frontend consent page is pending implementation.
+end note
+
+Parent -> Api : POST /api/auth/parental-consent/decision\ntoken, accepted, consentVersion
+Api -> Decision : DecideParentalConsentCommand
+Decision -> Decision : Require explicit decision and current text version
+Decision -> Database : Begin transaction; conditionally consume\nunused, unexpired token
+alt token consumed once and account awaiting consent
+    Decision -> Database : Load account
+    alt accepted = true
+        Decision -> Database : Record Granted, version and UTC time; activate account
+    else accepted = false
+        Decision -> Database : Record Declined, version and UTC time; keep account pending
+    end
+    Decision -> Database : Commit decision and token consumption
+    Decision --> Api : completed
+    Api --> Parent : 204 No Content (no session)
+else invalid, expired or used token; account no longer awaiting consent
+    Decision -> Database : Roll back transaction
+    Decision --> Api : rejected
+    Api --> Parent : 400 ProblemDetails
+end
+
+note over Student, Api
+After acceptance, the student can use the existing password login.
+Refusal leaves the account inactive.
+end note
+@enduml

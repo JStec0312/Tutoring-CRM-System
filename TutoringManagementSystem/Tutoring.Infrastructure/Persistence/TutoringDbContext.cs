@@ -26,6 +26,8 @@ public sealed class TutoringDbContext
     }
 
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+    public DbSet<Tutoring.Infrastructure.Authentication.ParentalConsent.ParentalConsentRequest> ParentalConsentRequests
+        => Set<Tutoring.Infrastructure.Authentication.ParentalConsent.ParentalConsentRequest>();
 
     public DbSet<UserAccountRole> UserAccountRoles => Set<UserAccountRole>();
 

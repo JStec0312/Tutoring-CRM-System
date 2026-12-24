@@ -17,6 +17,7 @@ public sealed class RegisterStudentTests(
         // Arrange
         var request = new
         {
+            Is16OrOlder = true,
             Email = "student@test.pl",
             Username = "student1",
             Password = "Password123!"
@@ -58,6 +59,7 @@ public sealed class RegisterStudentTests(
         // Arrange
         var firstRequest = new
         {
+            Is16OrOlder = true,
             Email = "student@test.pl",
             Username = "student1",
             Password = "Password123!"
@@ -65,6 +67,7 @@ public sealed class RegisterStudentTests(
 
         var secondRequest = new
         {
+            Is16OrOlder = true,
             Email = "student@test.pl",
             Username = "student2",
             Password = "Password123!"
@@ -91,6 +94,7 @@ public sealed class RegisterStudentTests(
         // Arrange
         var request = new
         {
+            Is16OrOlder = true,
             Email = "student@test.pl",
             Username = "student1",
             Password = "Password123!"

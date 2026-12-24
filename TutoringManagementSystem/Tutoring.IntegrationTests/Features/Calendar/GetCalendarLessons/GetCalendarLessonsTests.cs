@@ -588,6 +588,7 @@ public sealed class GetCalendarLessonsTests(
             "/api/auth/register/student",
             new
             {
+                Is16OrOlder = true,
                 Email = email,
                 Username = userName,
                 Password
