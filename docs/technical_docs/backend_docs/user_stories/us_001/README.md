@@ -65,7 +65,7 @@ An invalid consent decision does not consume the token or activate the account. 
 
 The [AddStudentParentalConsent migration](../../../../../TutoringManagementSystem/Tutoring.Infrastructure/Persistence/Migrations/20261224125452_AddStudentParentalConsent.cs) adds the age declaration, parent email, consent decision fields and `ParentalConsentRequests` table. Existing accounts keep their status, receive `NotRequired` consent state and have no inferred age declaration. The migration has been generated but has not been applied during this work.
 
-This increment implements the backend email/password student flow. The frontend still needs the age/parent fields, registration result handling and the `/parental-consent` page; setting its URL does not implement that page. Resend/email correction, age collection for existing users and Google registration changes are outside this increment.
+The backend implements the email/password student flow. The [mobile/web client](https://github.com/JStec0312/Tutoring-CRM-Mobile/blob/dev/docs/mobile/auth/README.md) now connects the age/parent fields, registration result handling and public `/parental-consent` page to these endpoints. The consent page uses TanStack Query for the read and explicit decision mutation. Local source changes do not deploy the migration/API or web client. Resend/email correction, age collection for existing users and Google registration changes remain outside this increment.
 
 ## Diagram
 

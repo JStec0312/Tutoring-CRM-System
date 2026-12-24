@@ -34,7 +34,7 @@ ReadConsent --> Api : studentEmail, consentText, consentVersion
 Api --> Parent : 200 OK, Cache-Control: no-store
 note over Parent, ReadConsent
 Read only: opening the link records no consent.
-Frontend consent page is pending implementation.
+The consent page is public and requires no parent account.
 end note
 
 Parent -> Api : POST /api/auth/parental-consent/decision\ntoken, accepted, consentVersion
