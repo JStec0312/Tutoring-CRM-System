@@ -227,7 +227,7 @@ public sealed class ParentConnectionTests(IntegrationTestFixture fixture) : Inte
     private async Task<string> RegisterAsync(string role, string email)
     {
         using var response = await Client.PostAsJsonAsync("/api/auth/register/" + role,
-            new { Email = email, Password, UserName = email.Split('@')[0] });
+            new { Email = email, Password, UserName = email.Split('@')[0], Is16OrOlder = true });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         await ConfirmEmailAsync(await GetVerificationTokenAsync(email));
         return (await LoginAsync(email, Password)).Login.AccessToken;

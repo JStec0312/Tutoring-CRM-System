@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Tutoring.Domain.Common;
+using Tutoring.Domain.Identity;
+using Tutoring.Infrastructure.Authentication.Jwt;
 using Tutoring.Domain.Billing;
 using Tutoring.Domain.LessonSeries;
 using Tutoring.Domain.Lessons;
@@ -13,6 +17,22 @@ public abstract class LessonIntegrationTestBase(IntegrationTestFixture fixture) 
 {
     private const string Password = "Password123!";
     protected abstract DateTimeOffset AgreementCreatedAtUtc { get; }
+
+    protected async Task<string> CreateActiveAccountTokenAsync(UserRole role)
+    {
+        var account = new UserAccount(
+            new EmailAddress($"{Guid.NewGuid():N}@test.pl"), passwordHash: null,
+            new PersonalProfile($"test-{Guid.NewGuid():N}"), DateTimeOffset.UtcNow);
+        account.AssignRole(role);
+        account.Activate();
+        await ExecuteDbAsync(async dbContext =>
+        {
+            dbContext.UserAccounts.Add(account);
+            await dbContext.SaveChangesAsync();
+        });
+        using var scope = Fixture.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<IJwtTokenGenerator>().Generate(account).Value;
+    }
 
     protected async Task<TestTutor> CreateTutorAsync(string email, string userName)
     {

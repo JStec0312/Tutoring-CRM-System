@@ -169,7 +169,15 @@ public sealed class UploadLearningMaterialTests(IntegrationTestFixture fixture) 
     [InlineData(nameof(UserRole.Student), "missing", 401)]
     public async Task Upload_WithInvalidRoleOrSubject_ShouldReject(string role, string subject, int status)
     {
-        var token = Token(role, subject);
+        string token;
+        if (role == nameof(UserRole.Parent) && subject == "valid")
+        {
+            token = await CreateActiveAccountTokenAsync(UserRole.Parent);
+        }
+        else
+        {
+            token = Token(role, subject);
+        }
         using var response = await UploadAsync(token, Guid.NewGuid());
         Assert.Equal((HttpStatusCode)status, response.StatusCode);
         await AssertNoWritesAsync();

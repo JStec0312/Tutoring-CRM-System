@@ -77,7 +77,16 @@ public sealed class AttachLearningMaterialToLessonTests(IntegrationTestFixture f
     public async Task AuthenticationFailure_DoesNotChangeMaterial(string kind, int status)
     {
         var (_, _, _, material, lesson) = await ContextAsync();
-        using var response = await AttachAsync(kind == "none" ? null : Token(kind), material, lesson);
+        string? token = null;
+        if (kind == "parent")
+        {
+            token = await CreateActiveAccountTokenAsync(UserRole.Parent);
+        }
+        else if (kind != "none")
+        {
+            token = Token(kind);
+        }
+        using var response = await AttachAsync(token, material, lesson);
         Assert.Equal((HttpStatusCode)status, response.StatusCode);
         Assert.Null(await StoredLessonAsync(material));
     }

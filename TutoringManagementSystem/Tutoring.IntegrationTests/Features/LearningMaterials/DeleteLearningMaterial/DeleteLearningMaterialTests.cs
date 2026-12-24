@@ -93,16 +93,8 @@ public sealed class DeleteLearningMaterialTests(IntegrationTestFixture fixture) 
     [Fact]
     public async Task AdministratorWithoutParticipantRole_Returns403()
     {
-        var tutor = await CreateTutorAsync("tutor@test.pl", "tutor");
-        var accountId = new UserAccountId(Guid.Parse(new JsonWebToken(tutor.AccessToken).Subject));
-        var account = await ExecuteDbAsync(db => db.UserAccounts.AsNoTracking()
-            .SingleAsync(user => user.Id == accountId));
-        var administrator = new UserAccount(account.Email, account.PasswordHash, account.Profile, DateTimeOffset.UtcNow);
-        administrator.AssignRole(UserRole.Administrator);
-        using var scope = Fixture.Services.CreateScope();
-        var token = scope.ServiceProvider.GetRequiredService<IJwtTokenGenerator>().Generate(administrator);
-
-        using var response = await DeleteAsync(Guid.NewGuid(), token.Value);
+        var token = await CreateActiveAccountTokenAsync(UserRole.Administrator);
+        using var response = await DeleteAsync(Guid.NewGuid(), token);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 

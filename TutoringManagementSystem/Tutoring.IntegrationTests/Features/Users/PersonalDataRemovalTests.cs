@@ -24,6 +24,7 @@ public sealed class PersonalDataRemovalTests(IntegrationTestFixture fixture) : I
             Email = email,
             Password = password,
             UserName = "privacy-user",
+            Is16OrOlder = true,
             FirstName = "Retired first name",
             LastName = "Retired last name",
             PhoneNumber = "+48123456789"

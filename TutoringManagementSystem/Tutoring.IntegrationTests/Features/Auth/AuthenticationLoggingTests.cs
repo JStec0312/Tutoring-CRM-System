@@ -24,7 +24,7 @@ public sealed class AuthenticationLoggingTests(IntegrationTestFixture fixture) :
         client.DefaultRequestHeaders.UserAgent.ParseAdd(agent);
 
         using var registration = await client.PostAsJsonAsync($"/api/auth/register/{role}",
-            new { Email = email, Username = username, Password = password });
+            new { Email = email, Username = username, Password = password, Is16OrOlder = true });
         Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
         var verificationToken = await GetVerificationTokenAsync(email);
 
